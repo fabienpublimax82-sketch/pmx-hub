@@ -19,3 +19,8 @@ Démo interne : connexion par profil (direction, commercial, atelier, poseur), l
 - Le hub ouvre chaque appli avec `?dossier=26-0142` dans l'adresse. Les applis l'ignorent tant qu'elles n'ont pas été modifiées pour le lire.
 - Dans l'autre sens, une appli peut renvoyer vers le hub avec `index.html?dossier=26-0142`.
 - La signature de devis n'est pas un site : seul son statut (« devis signé ») apparaît dans la fiche.
+
+## Démos internes (données fictives)
+
+- `signature-demo.html` : parcours de signature de devis simulé (mail → signature → statut dans la fiche). Aucun appel au vrai service.
+- `rh-demo.html` : congés et heures sup avec des salariés fictifs. La vraie version (données personnelles, paie) devra tourner sur le serveur de l'entreprise, avec une connexion par personne.

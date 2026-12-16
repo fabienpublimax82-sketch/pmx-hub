@@ -54,7 +54,10 @@
       url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' },
     // Démo interne au hub : parcours de signature simulé (aucun appel au vrai service).
     { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
-      url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true }
+      url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true },
+    // Démo RH : congés et heures sup (accueil seulement, pas dans les fiches dossier)
+    { id: 'rh', nom: 'RH (démo)', desc: 'Congés, heures sup',
+      url: 'rh-demo.html', roles: [], memeOnglet: true }
   ];
 
   function lienAppli(appli, numero) {
