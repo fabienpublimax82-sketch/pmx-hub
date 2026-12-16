@@ -5,7 +5,7 @@
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
-  "id": "./",
+  "id": "/pmx-hub/",
   "display": "standalone",
   "background_color": "#f4f6f6",
   "theme_color": "#3c3c3b",
