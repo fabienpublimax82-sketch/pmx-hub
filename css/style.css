@@ -156,3 +156,9 @@ a { color: var(--bleu-fonce); }
   .barre .demo { display: none; }
   .gros-num { font-size: 2.1rem; }
 }
+
+/* boutons applis sur l'accueil */
+.titre-applis { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); font-weight: 600; margin: 8px 0 10px; }
+.applis.accueil { text-align: left; margin-bottom: 24px; }
+.applis.accueil .appli { background: #fff; }
+.applis.accueil .appli:hover { background: var(--bleu-pale); }

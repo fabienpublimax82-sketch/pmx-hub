@@ -82,6 +82,13 @@
           '<strong>' + esc(p.nom) + '</strong><span>' + esc(p.sousTitre) + '</span></button>';
       }).join('') +
       '</div>' +
+      '<h2 class="titre-applis">Ouvrir une appli</h2>' +
+      '<div class="applis accueil">' +
+      C.APPLIS.map(function (x) {
+        return '<a class="appli" target="_blank" rel="noopener" href="' + esc(x.url) + '">' +
+          '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
+      }).join('') +
+      '</div>' +
       '<p class="petit">Démo interne. Pas de mot de passe, rien n\'est envoyé : tout reste dans ce navigateur.</p>' +
       '</main>';
   }
