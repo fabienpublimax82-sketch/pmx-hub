@@ -34,7 +34,9 @@
   };
 
   // Applis ouvertes depuis la fiche dossier.
-  //  url      : adresse de l'appli (peut déjà contenir ?m=...)
+  //  url      : adresse de l'appli (peut déjà contenir un paramètre)
+  //  Pilote : ?choisir affiche son accueil (choix pose / réception / suivi)
+  //  au lieu de sauter directement au dernier mode utilisé.
   //  roles    : profils qui voient le bouton
   //  chantier : si présent, bouton affiché seulement pour les dossiers de ce chantier
   //  Le numéro de dossier est ajouté en ?dossier=N (ignoré tant que l'appli
@@ -44,12 +46,8 @@
       url: BASE + 'pmx-stock-26/', roles: ['direction', 'atelier'] },
     { id: 'teintes',   nom: 'Teintes',           desc: 'Formules peinture',
       url: BASE + 'pmx-teintes/', roles: ['direction', 'atelier'] },
-    { id: 'pose',      nom: 'Pilote · Pose',     desc: 'Saisie de pose',
-      url: BASE + 'pilote-gwqe98yo67/outil.html?m=pose', roles: ['direction', 'poseur'], chantier: 'carrefour' },
-    { id: 'reception', nom: 'Pilote · Réception', desc: 'Réception, réserves',
-      url: BASE + 'pilote-gwqe98yo67/outil.html?m=reception', roles: ['direction', 'poseur'], chantier: 'carrefour' },
-    { id: 'suivi',     nom: 'Pilote · Suivi',    desc: 'Avancement chantier',
-      url: BASE + 'pilote-gwqe98yo67/outil.html?m=suivi', roles: ['direction', 'commercial'], chantier: 'carrefour' },
+    { id: 'pilote',    nom: 'Pilote',            desc: 'Pose, réception, suivi',
+      url: BASE + 'pilote-gwqe98yo67/?choisir', roles: ['direction', 'commercial', 'poseur'], chantier: 'carrefour' },
     { id: 'catalogue', nom: 'Catalogue',         desc: 'Survey Carrefour',
       url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' }
   ];
