@@ -85,7 +85,7 @@
       '<h2 class="titre-applis">Ouvrir une appli</h2>' +
       '<div class="applis accueil">' +
       C.APPLIS.map(function (x) {
-        return '<a class="appli" target="_blank" rel="noopener" href="' + esc(x.url) + '">' +
+        return '<a class="appli' + (x.memeOnglet ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
           '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
       }).join('') +
       '</div>' +
@@ -196,7 +196,8 @@
       var a = alerte(d);
       var iEtape = etapeIndex(d.etape);
       var applis = C.APPLIS.filter(function (x) {
-        return x.roles.indexOf(profil.id) >= 0 && (!x.chantier || x.chantier === d.chantier);
+        return x.roles.indexOf(profil.id) >= 0 && (!x.chantier || x.chantier === d.chantier) &&
+          (!x.etape || (x.etape === d.etape && !d.devis.signe));
       });
       var actions = actionsPour(profil, d);
 
@@ -221,14 +222,16 @@
 
       if (applis.length) {
         html += '<section class="bloc"><h2>Ouvrir dans</h2><div class="applis">' + applis.map(function (x) {
-          return '<a class="appli" target="_blank" rel="noopener" href="' + esc(C.lienAppli(x, d.numero)) + '">' +
+          return '<a class="appli' + (x.memeOnglet ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(C.lienAppli(x, d.numero)) + '">' +
             '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
         }).join('') + '</div></section>';
       }
 
       html += '<section class="bloc grille">' +
         champ('Devis', euros(d.devis.montant) + ' · ' + (d.devis.signe
-          ? '<span class="ok">signé le ' + esc(dateFr(d.devis.dateSignature)) + '</span>'
+          ? '<span class="ok">signé le ' + esc(dateFr(d.devis.dateSignature)) + '</span>' +
+            (d.devis.signataire ? '<br><small>par ' + esc(d.devis.signataire) + '</small>' : '') +
+            (d.devis.signaturePng ? '<br><img class="signature-img" alt="Signature du client" src="' + esc(d.devis.signaturePng) + '">' : '')
           : '<span class="attente">en attente de signature</span>')) +
         champ('Commercial', esc(d.commercial)) +
         champ('Adresse', esc(d.adresse)) +
@@ -262,6 +265,8 @@
       app.dataset.numero = d.numero;
     });
   }
+
+  function cible(x) { return x.memeOnglet ? '' : ' target="_blank" rel="noopener"'; }
 
   function champ(titre, valeurHtml) {
     return '<div class="champ"><span>' + esc(titre) + '</span><div>' + valeurHtml + '</div></div>';

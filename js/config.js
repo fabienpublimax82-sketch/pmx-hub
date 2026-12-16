@@ -39,6 +39,8 @@
   //  au lieu de sauter directement au dernier mode utilisé.
   //  roles    : profils qui voient le bouton
   //  chantier : si présent, bouton affiché seulement pour les dossiers de ce chantier
+  //  etape    : si présent, bouton affiché seulement à cette étape du dossier
+  //  memeOnglet : page du hub, ouverte dans le même onglet
   //  Le numéro de dossier est ajouté en ?dossier=N (ignoré tant que l'appli
   //  n'a pas été modifiée pour le lire).
   var APPLIS = [
@@ -49,7 +51,10 @@
     { id: 'pilote',    nom: 'Pilote',            desc: 'Pose, réception, suivi',
       url: BASE + 'pilote-gwqe98yo67/?choisir', roles: ['direction', 'commercial', 'poseur'], chantier: 'carrefour' },
     { id: 'catalogue', nom: 'Catalogue',         desc: 'Survey Carrefour',
-      url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' }
+      url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' },
+    // Démo interne au hub : parcours de signature simulé (aucun appel au vrai service).
+    { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
+      url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true }
   ];
 
   function lienAppli(appli, numero) {

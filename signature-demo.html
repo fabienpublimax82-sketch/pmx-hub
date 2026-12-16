@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Signature de devis (démo) · Publimax</title>
+<link rel="icon" href="img/logo.png">
+<!--
+  DÉMO UNIQUEMENT. Simule le parcours de signature de devis :
+  mail (présentation F) → page de signature → confirmation → statut dans le hub.
+  Aucun appel au vrai service Apps Script, aucune clé, aucun mail envoyé.
+  Le statut est écrit via PMX_DATA (js/data.js), comme le reste du hub.
+-->
+<style>
+  :root { --gris: #777471; --teal: #00829C; --teal-fonce: #006779; --clair: #e6f3f6; --bord: #d9d7d4; --hub: #3c3c3b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Segoe UI, Roboto, Arial, sans-serif; color: #333; background: #f4f3f2; }
+  [hidden] { display: none !important; }
+
+  /* bandeau démo + fil d'étapes */
+  .demo-barre { background: var(--hub); color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .demo-barre a { color: #fff; }
+  .demo-barre .tag { background: var(--teal); border-radius: 99px; padding: 2px 10px; font-size: 12px; }
+  .fil { display: flex; gap: 6px; margin-left: auto; }
+  .fil span { padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.12); font-size: 12px; }
+  .fil span.on { background: #fff; color: var(--hub); font-weight: 600; }
+
+  /* écran 1 : le mail */
+  .mail { max-width: 760px; margin: 22px auto; background: #fff; border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; }
+  .mail-tete { background: #f7f7f6; border-bottom: 1px solid var(--bord); padding: 12px 18px; font-size: 14px; }
+  .mail-tete div { padding: 2px 0; }
+  .mail-tete b { display: inline-block; width: 62px; color: var(--gris); font-weight: 400; }
+  .pj { display: inline-block; margin-top: 6px; padding: 4px 10px; border: 1px solid var(--bord); border-radius: 4px; background: #fff; font-size: 13px; }
+  .mail-corps { padding: 18px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; }
+  .mail-corps table { border-collapse: collapse; font-size: 13px; width: 560px; max-width: 100%; }
+  .mail-corps .sig { color: var(--gris); font-size: 13px; margin-top: 18px; }
+  .bouton-mail { background: var(--teal); color: #fff; padding: 12px 26px; font-weight: bold; border-radius: 3px; display: inline-block; text-decoration: none; border: 0; font: bold 14px Arial, Helvetica, sans-serif; cursor: pointer; }
+  .note-demo { max-width: 760px; margin: 0 auto 30px; color: var(--gris); font-size: 13px; padding: 0 14px; }
+
+  /* écran 2 : reprise du visuel de la vraie page de signature */
+  header.sig { background: #fff; padding: 12px 20px; border-bottom: 3px solid var(--teal); display: flex; align-items: center; gap: 14px; }
+  header.sig img { height: 38px; display: block; }
+  header.sig span { color: var(--gris); font-size: 15px; }
+  main { max-width: 860px; margin: 20px auto; padding: 0 14px 40px; }
+  .carte { background: #fff; border: 1px solid var(--bord); border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 10px; color: var(--gris); }
+  table.rec { width: 100%; border-collapse: collapse; font-size: 15px; margin: 4px 0 14px; }
+  table.rec th { background: var(--gris); color: #fff; text-align: left; padding: 8px 12px; font-weight: 400; font-size: 13px; }
+  table.rec td { padding: 10px 12px; border-bottom: 1px solid #e4e2e0; }
+  table.rec tr.tot td { background: var(--clair); color: var(--teal-fonce); border: 0; }
+  table.rec td.dr { text-align: right; }
+  table.rec .gros { font-size: 22px; font-weight: 700; color: var(--teal); }
+  .faux-pdf { border: 1px solid var(--bord); border-radius: 6px; padding: 22px; font-size: 13px; background: #fff; }
+  .faux-pdf .ent { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .faux-pdf .ent img { height: 30px; }
+  .faux-pdf table { width: 100%; border-collapse: collapse; }
+  .faux-pdf th, .faux-pdf td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; }
+  .faux-pdf td.n, .faux-pdf th.n { text-align: right; }
+  .faux-pdf .bpa { margin: 18px 0 0 auto; width: 240px; height: 90px; border: 1px solid #ccc; padding: 6px; font-size: 11px; color: var(--gris); }
+  .filigrane { color: #b3261e; font-weight: 700; font-size: 12px; letter-spacing: .05em; }
+  label { display: block; margin: 14px 0 6px; font-weight: 600; }
+  label.case { font-weight: 400; display: flex; gap: 10px; align-items: flex-start; }
+  label.case input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--teal); }
+  input[type=text] { width: 100%; padding: 10px; font-size: 16px; border: 1px solid var(--bord); border-radius: 6px; }
+  .pad { position: relative; border: 1px dashed var(--teal); border-radius: 6px; background: #fff; }
+  canvas { display: block; width: 100%; height: 180px; touch-action: none; cursor: crosshair; }
+  .pad .indice { position: absolute; left: 12px; top: 8px; color: #aaa; font-size: 13px; pointer-events: none; }
+  .pad.trace .indice { display: none; }
+  button { font-size: 16px; border-radius: 6px; border: 0; padding: 12px 22px; cursor: pointer; }
+  #signer { background: var(--teal); color: #fff; font-weight: 600; margin-top: 16px; width: 100%; }
+  #signer:disabled { background: #a9cfd8; cursor: not-allowed; }
+  #effacer { background: #eee; margin-top: 8px; padding: 8px 14px; font-size: 14px; }
+  a.bouton, button.bouton { display: inline-block; background: var(--teal); color: #fff; text-decoration: none; padding: 12px 20px; border-radius: 6px; font-weight: 600; margin: 0 8px 8px 0; font-size: 15px; }
+  a.bouton.gris, button.bouton.gris { background: var(--gris); }
+  .petit { color: #777471; font-size: 13px; }
+  .sig-finale { max-width: 260px; max-height: 90px; display: block; margin: 8px 0; }
+  .vide { text-align: center; padding: 40px 18px; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<div class="demo-barre">
+  <a href="index.html">‹ Hub</a>
+  <span class="tag">Démo · rien n'est envoyé</span>
+  <span id="refDossier"></span>
+  <div class="fil"><span data-e="mail">1 · Mail</span><span data-e="signature">2 · Signature</span><span data-e="fin">3 · Confirmation</span></div>
+</div>
+
+<!-- Aucun dossier disponible -->
+<main id="ecran-vide" hidden><div class="carte vide" id="videTexte"></div></main>
+
+<!-- ÉCRAN 1 : le mail reçu par le client -->
+<section id="ecran-mail" hidden>
+  <div class="mail">
+    <div class="mail-tete">
+      <div><b>De</b> Cyril · Publimax &lt;cyril@publimax.exemple&gt;</div>
+      <div><b>À</b> <span id="mailA"></span></div>
+      <div><b>Objet</b> <strong id="mailObjet"></strong></div>
+      <span class="pj" id="mailPj"></span>
+    </div>
+    <div class="mail-corps" id="mailCorps"></div>
+  </div>
+  <p class="note-demo">Ce mail est une reconstitution de la présentation F (celle que prépare le script de Thunderbird). Dans la vraie vie, le client le reçoit dans sa boîte mail. Ici, clique sur le bouton bleu comme le ferait le client.</p>
+</section>
+
+<!-- ÉCRAN 2 : la page de signature (visuel de la vraie page) -->
+<section id="ecran-signature" hidden>
+  <header class="sig"><img src="img/logo.png" alt="Publimax"><span>Signature de devis</span></header>
+  <main>
+    <div class="carte">
+      <h1 id="titre"></h1>
+      <table class="rec" id="recap"></table>
+      <div class="faux-pdf" id="fauxPdf"></div>
+    </div>
+    <form id="form" class="carte" autocomplete="off">
+      <label class="case"><input type="checkbox" id="accepte"> <span>Lu et approuvé, bon pour accord.</span></label>
+      <label for="nom">Nom et prénom du signataire</label>
+      <input type="text" id="nom" autocomplete="off" placeholder="ex. Jean Exemple">
+      <label>Signature (au doigt ou à la souris)</label>
+      <div class="pad" id="zone"><span class="indice">Signez ici</span><canvas id="pad"></canvas></div>
+      <button type="button" id="effacer">Effacer la signature</button>
+      <button type="submit" id="signer" disabled>Signer le devis</button>
+      <p class="petit">En signant, vous acceptez le devis ci-dessus. Votre signature est apposée sur le devis dans la case « Bon pour accord », et un certificat de signature (nom, date, heure) est enregistré. Vous recevrez l'un et l'autre.</p>
+    </form>
+  </main>
+</section>
+
+<!-- ÉCRAN 3 : confirmation -->
+<section id="ecran-fin" hidden>
+  <header class="sig"><img src="img/logo.png" alt="Publimax"><span>Signature de devis</span></header>
+  <main>
+    <div class="carte">
+      <h1>Merci, votre devis est signé.</h1>
+      <p id="finTexte"></p>
+      <img class="sig-finale" id="finSig" alt="Signature">
+      <p class="petit">Dans la vraie version, le client télécharge ici son devis signé et son certificat (PDF), et le bureau reçoit un mail de notification.</p>
+    </div>
+    <div class="carte">
+      <h1>Côté Publimax</h1>
+      <p>Le statut est remonté dans le dossier : il affiche maintenant <strong>« devis signé »</strong> avec la date, le nom et la signature.</p>
+      <a class="bouton" id="voirDossier" href="index.html">Voir le dossier dans le hub</a>
+      <button class="bouton gris" id="rejouer" type="button">Rejouer la démo</button>
+    </div>
+  </main>
+</section>
+
+<script src="js/config.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.PMX_DATA;
+  var $ = function (id) { return document.getElementById(id); };
+  var dossier = null;
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function eur(n) {
+    return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  }
+  function dateFr(d) { return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+  function aujourdhuiIso() { return new Date().toISOString().slice(0, 10); }
+
+  // Infos du devis fictif, calculées à partir du dossier de démo.
+  function infosDevis(d) {
+    var ht = d.devis.montant || 0;
+    var tva = Math.round(ht * 0.2 * 100) / 100;
+    return {
+      numero: 'DE' + d.numero.replace(/\D/g, '').slice(-5),
+      date: dateFr(new Date()),
+      validite: '30 jours',
+      ht: eur(ht), tva: eur(tva), ttc: eur(ht + tva),
+      htNum: ht
+    };
+  }
+
+  function montrer(ecran) {
+    ['vide', 'mail', 'signature', 'fin'].forEach(function (e) { $('ecran-' + e).hidden = (e !== ecran); });
+    Array.prototype.forEach.call(document.querySelectorAll('.fil span'), function (s) {
+      s.classList.toggle('on', s.getAttribute('data-e') === ecran);
+    });
+    window.scrollTo(0, 0);
+    if (ecran === 'signature') tailler();
+  }
+
+  /* ---------- Écran 1 : mail, présentation F ---------- */
+  function construireMail(d, i) {
+    var gris = '#777471', bleu = '#00829C', fond = '#E6F3F6';
+    var cols = [['Devis n°', i.numero], ['Date', i.date], ['Validité', i.validite]];
+    var bande = 'background-color:' + fond + ';color:' + bleu + ';';
+    var h = '<p>Bonjour,</p>' +
+      '<p>Veuillez trouver ci-joint notre devis. Pour l\'accepter, il suffit de le signer en ligne :</p>' +
+      '<table><tr>' + cols.map(function (c) {
+        return '<td style="background-color:' + gris + ';color:#fff;padding:8px 10px;">' + esc(c[0]) + '</td>';
+      }).join('') + '</tr><tr>' + cols.map(function (c) {
+        return '<td style="color:#333;padding:8px 10px;">' + esc(c[1]) + '</td>';
+      }).join('') + '</tr><tr>' +
+      '<td colspan="2" valign="bottom" style="' + bande + 'font-size:12px;padding:12px 10px;">TVA ' + esc(i.tva) + ' &middot; Total TTC ' + esc(i.ttc) + '</td>' +
+      '<td align="right" valign="bottom" style="' + bande + 'padding:10px;"><span style="font-size:11px;">Total HT</span><br><span style="font-size:22px;font-weight:bold;">' + esc(i.ht) + '</span></td>' +
+      '</tr></table>' +
+      '<p style="margin-top:18px;"><button type="button" class="bouton-mail" id="ouvrirSignature">Accepter &amp; Signer le devis</button></p>' +
+      '<p>Vous en souhaitant bonne réception.</p><p>Cordialement,</p>' +
+      '<p class="sig"><strong>Cyril</strong><br>Publimax · Enseignes &amp; publicité</p>';
+    $('mailA').textContent = d.client + ' <contact@client.exemple>';
+    $('mailObjet').textContent = 'Devis ' + i.numero;
+    $('mailPj').textContent = '📎 ' + i.numero + '.pdf';
+    $('mailCorps').innerHTML = h;
+    $('ouvrirSignature').addEventListener('click', function () { montrer('signature'); });
+  }
+
+  /* ---------- Écran 2 : page de signature ---------- */
+  function construireSignature(d, i) {
+    $('titre').textContent = 'Devis ' + i.numero;
+    $('recap').innerHTML =
+      '<tr><th>Devis n°</th><th>Date</th><th>Validité</th></tr>' +
+      '<tr><td>' + esc(i.numero) + '</td><td>' + esc(i.date) + '</td><td>' + esc(i.validite) + '</td></tr>' +
+      '<tr class="tot"><td colspan="2">TVA ' + esc(i.tva) + ' · Total TTC ' + esc(i.ttc) +
+      '</td><td class="dr">Total HT<br><span class="gros">' + esc(i.ht) + '</span></td></tr>';
+    // Faux devis à la place du PDF : 2 lignes fictives qui tombent sur le bon total HT.
+    var l1 = Math.round(i.htNum * 0.82), l2 = i.htNum - l1;
+    $('fauxPdf').innerHTML =
+      '<div class="ent"><img src="img/logo.png" alt="Publimax"><div><strong>DEVIS ' + esc(i.numero) + '</strong><br>' + esc(i.date) +
+      '<br><span class="filigrane">EXEMPLE FICTIF</span></div></div>' +
+      '<p><strong>' + esc(d.client) + '</strong><br>' + esc(d.adresse) + '</p>' +
+      '<table><tr><th>Désignation</th><th class="n">Montant HT</th></tr>' +
+      '<tr><td>' + esc(d.objet) + ' : fabrication</td><td class="n">' + eur(l1) + '</td></tr>' +
+      '<tr><td>Pose et déplacement</td><td class="n">' + eur(l2) + '</td></tr>' +
+      '<tr><td><strong>Total HT</strong></td><td class="n"><strong>' + esc(i.ht) + '</strong></td></tr></table>' +
+      '<div class="bpa">BON POUR ACCORD<br>Cachet et Signature</div>';
+  }
+
+  // Zone de signature (même principe que la vraie page)
+  var cv = $('pad'), ctx = cv.getContext('2d');
+  var dessine = false, aTrace = false, dernier = null;
+  function tailler() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = cv.getBoundingClientRect();
+    if (!r.width) return;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1a1a3a'; ctx.fillStyle = '#1a1a3a';
+    aTrace = false; $('zone').classList.remove('trace'); majBouton();
+  }
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    dessine = true; dernier = pos(e);
+    ctx.beginPath(); ctx.arc(dernier.x, dernier.y, 1.1, 0, 6.3); ctx.fill();
+    aTrace = true; $('zone').classList.add('trace'); majBouton();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!dessine) return;
+    var p = pos(e);
+    ctx.beginPath(); ctx.moveTo(dernier.x, dernier.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    dernier = p;
+  });
+  ['pointerup', 'pointercancel'].forEach(function (t) { cv.addEventListener(t, function () { dessine = false; }); });
+  $('effacer').addEventListener('click', tailler);
+  function majBouton() {
+    $('signer').disabled = !($('accepte').checked && $('nom').value.trim().length >= 2 && aTrace);
+  }
+  $('accepte').addEventListener('change', majBouton);
+  $('nom').addEventListener('input', majBouton);
+  window.addEventListener('resize', function () { if (!$('ecran-signature').hidden && !aTrace) tailler(); });
+
+  // Signature recadrée et réduite (pour la garder légère dans les données de démo)
+  function signaturePng() {
+    var w = cv.width, h = cv.height, px = ctx.getImageData(0, 0, w, h).data;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      if (px[(y * w + x) * 4 + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return '';
+    var m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+    var sw = x1 - x0 + 1, sh = y1 - y0 + 1, k = Math.min(1, 320 / sw, 120 / sh);
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+    c.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var b = $('signer'), nom = $('nom').value.trim(), png = signaturePng();
+    b.disabled = true; b.textContent = 'Signature en cours…';
+    var devis = dossier.devis;
+    devis.signe = true; devis.dateSignature = aujourdhuiIso(); devis.signataire = nom; devis.signaturePng = png;
+    // petite attente pour simuler l'envoi au service
+    setTimeout(function () {
+      D.majDossier(dossier.numero, { devis: devis }, nom + ' (client)', 'Devis signé en ligne par ' + nom + ' (démo)')
+        .then(function (d) {
+          dossier = d;
+          var i = infosDevis(d);
+          $('finTexte').textContent = 'Le devis ' + i.numero + ' (' + i.ht + ' HT) a bien été signé par ' + nom + ' le ' + dateFr(new Date()) + '.';
+          $('finSig').src = png;
+          b.textContent = 'Signer le devis';
+          montrer('fin');
+        });
+    }, 900);
+  });
+
+  $('rejouer').addEventListener('click', function () {
+    var devis = dossier.devis;
+    devis.signe = false; devis.dateSignature = null; devis.signataire = null; devis.signaturePng = null;
+    D.majDossier(dossier.numero, { devis: devis }, 'Démo', 'Signature annulée pour rejouer la démo')
+      .then(function () { location.reload(); });
+  });
+
+  /* ---------- Démarrage : quel dossier ? ---------- */
+  var demande = new URLSearchParams(location.search).get('dossier');
+  D.listeDossiers().then(function (liste) {
+    if (demande) {
+      dossier = liste.filter(function (d) { return d.numero === demande; })[0] || null;
+    } else {
+      dossier = liste.filter(function (d) { return d.etape === 'devis' && !d.devis.signe; })[0] || null;
+    }
+    if (!dossier) {
+      $('videTexte').innerHTML = demande
+        ? 'Dossier ' + esc(demande) + ' introuvable. <a href="index.html">Retour au hub</a>'
+        : 'Tous les devis de la démo sont déjà signés. Remets les données à zéro depuis le profil Direction du <a href="index.html">hub</a>.';
+      montrer('vide');
+      return;
+    }
+    $('refDossier').textContent = 'Dossier ' + dossier.numero + ' · ' + dossier.client;
+    $('voirDossier').href = 'index.html#/dossier/' + encodeURIComponent(dossier.numero);
+    if (dossier.devis.signe) {
+      $('videTexte').innerHTML = 'Le devis du dossier ' + esc(dossier.numero) + ' est déjà signé. ' +
+        '<a href="index.html#/dossier/' + encodeURIComponent(dossier.numero) + '">Voir le dossier</a> · ' +
+        (dossier.etape === 'devis' ? '<button type="button" class="bouton gris" id="rejouer2">Rejouer la démo</button>' : '');
+      montrer('vide');
+      if ($('rejouer2')) $('rejouer2').addEventListener('click', function () { $('rejouer').click(); });
+      return;
+    }
+    var i = infosDevis(dossier);
+    construireMail(dossier, i);
+    construireSignature(dossier, i);
+    montrer('mail');
+  });
+})();
+</script>
+</body>
+</html>

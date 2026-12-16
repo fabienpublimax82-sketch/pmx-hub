@@ -162,3 +162,5 @@ a { color: var(--bleu-fonce); }
 .applis.accueil { text-align: left; margin-bottom: 24px; }
 .applis.accueil .appli { background: #fff; }
 .applis.accueil .appli:hover { background: var(--bleu-pale); }
+.signature-img { max-width: 160px; max-height: 50px; margin-top: 4px; border-bottom: 1px solid var(--gris-clair); }
+.appli.demo-appli { border-style: dashed; }
