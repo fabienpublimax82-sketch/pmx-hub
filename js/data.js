@@ -209,12 +209,19 @@
       ]
     };
   }
+  // Jours ouvrés (lundi à vendredi), pour que les demandes fictives restent cohérentes quel que soit le jour
+  function ouvres(du, au) {
+    var d = new Date(du + 'T12:00:00'), f = new Date(au + 'T12:00:00'), n = 0;
+    while (d <= f) { var j = d.getDay(); if (j !== 0 && j !== 6) n++; d.setDate(d.getDate() + 1); }
+    return n;
+  }
   function lireRh() {
     try {
       var brut = localStorage.getItem(CLE_RH);
       if (brut) return JSON.parse(brut);
     } catch (e) { /* on repart du seed */ }
     var s = seedRh();
+    s.demandes.forEach(function (d) { d.jours = ouvres(d.du, d.au) || 1; });
     ecrireRh(s);
     return s;
   }
