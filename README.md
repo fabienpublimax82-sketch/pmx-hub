@@ -1,2 +1,21 @@
-# pmx-hub
-Hub de démo Publimax : dossiers et liens vers les applis
+# pmx-hub — hub de démo Publimax
+
+Démo interne : connexion par profil (direction, commercial, atelier, poseur), liste des dossiers, fiche dossier centrée sur le **numéro de dossier**, qui ouvre les autres applis Publimax sur le bon dossier.
+
+**Données fictives.** Rien n'est envoyé : les changements restent dans le navigateur.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | page unique |
+| `js/config.js` | profils, étapes, **liens vers les autres applis** |
+| `js/data.js` | **couche données** : le seul fichier à remplacer pour brancher le futur serveur |
+| `js/app.js` | écrans |
+| `css/style.css` | charte (gris + bleu-vert) |
+
+## Liens entre applis
+
+- Le hub ouvre chaque appli avec `?dossier=26-0142` dans l'adresse. Les applis l'ignorent tant qu'elles n'ont pas été modifiées pour le lire.
+- Dans l'autre sens, une appli peut renvoyer vers le hub avec `index.html?dossier=26-0142`.
+- La signature de devis n'est pas un site : seul son statut (« devis signé ») apparaît dans la fiche.
