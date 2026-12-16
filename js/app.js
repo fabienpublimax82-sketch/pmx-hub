@@ -67,6 +67,7 @@
       '<img class="logo" src="img/logo-blanc.png" alt="Publimax">' +
       '<span class="demo">Démo · données fictives</span>' +
       (profil ? '<button class="profil" data-action="deconnexion" title="Changer de profil">' + esc(profil.nom) + ' ⇄</button>' : '') +
+      '<button class="btn-appli" data-appli title="Installer, version, partager">ⓘ</button>' +
       '</header>';
   }
 
@@ -89,6 +90,7 @@
           '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
       }).join('') +
       '</div>' +
+      '<p><button class="lien-appli" data-appli>Installer l\'appli · Partager · QR code · Version ' + esc(window.PMX_VERSION || '') + '</button></p>' +
       '<p class="petit">Démo interne. Pas de mot de passe, rien n\'est envoyé : tout reste dans ce navigateur.</p>' +
       '</main>';
   }

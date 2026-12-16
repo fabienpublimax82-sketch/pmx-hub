@@ -1,0 +1,13 @@
+/* pmx-hub · version.js — LE SEUL endroit où changer la version.
+   Lu par la page (affichage, journal) ET par le service worker (sw.js),
+   donc changer ce numéro déclenche la mise à jour de l'appli installée. */
+var PMX_VERSION = 'h9';
+var PMX_JOURNAL = [
+  { v: 'h9', date: '16/12/2026', texte: 'Appli installable : installer, version, mise à jour, partage, QR code, effacer les données.' },
+  { v: 'h8', date: '16/12/2026', texte: 'Bouton Scripts Corel (démo) sur l\'accueil.' },
+  { v: 'h7', date: '16/12/2026', texte: 'Démo RH : congés et heures sup.' },
+  { v: 'h6', date: '16/12/2026', texte: 'Démo signature de devis.' },
+  { v: 'h5', date: '16/12/2026', texte: 'Un seul bouton Pilote.' },
+  { v: 'h4', date: '16/12/2026', texte: 'Boutons des applis sur l\'accueil.' },
+  { v: 'h1', date: '16/12/2026', texte: 'Première version : profils, dossiers, fiche dossier.' }
+];

@@ -164,3 +164,34 @@ a { color: var(--bleu-fonce); }
 .applis.accueil .appli:hover { background: var(--bleu-pale); }
 .signature-img { max-width: 160px; max-height: 50px; margin-top: 4px; border-bottom: 1px solid var(--gris-clair); }
 .appli.demo-appli { border-style: dashed; }
+
+/* ---------- fenêtre « Appli » ---------- */
+.btn-appli {
+  background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 50%;
+  width: 34px; height: 34px; font-size: 1.1rem; cursor: pointer; position: relative; flex: none; margin-left: 4px;
+}
+.maj-dispo .btn-appli::after {
+  content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: #e0a94a;
+}
+.lien-appli { background: none; border: 0; color: var(--bleu-fonce); text-decoration: underline; cursor: pointer; font-size: .9rem; }
+.appli-fond { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px; }
+.appli-fond[hidden] { display: none; }
+.appli-fenetre { background: #fff; border-radius: 14px; width: 100%; max-width: 440px; padding: 16px 18px 6px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.appli-entete { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.appli-entete img { width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gris-clair); }
+.appli-entete div { display: flex; flex-direction: column; }
+.appli-entete span { font-size: .85rem; color: var(--gris); }
+.appli-entete .fermer { margin-left: auto; background: none; border: 0; font-size: 1.6rem; color: var(--gris); cursor: pointer; }
+.appli-fenetre section { border-top: 1px solid var(--gris-clair); padding: 12px 0; }
+.appli-fenetre h3 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); }
+.appli-fenetre p { margin: 6px 0; }
+.etapes-aide { margin: 0; padding-left: 20px; }
+.journal-v { list-style: none; padding: 0; margin: 8px 0 0; font-size: .9rem; }
+.journal-v li { padding: 5px 0; border-top: 1px solid var(--gris-clair); }
+.appli-fenetre summary { cursor: pointer; color: var(--bleu-fonce); font-size: .9rem; margin-top: 6px; }
+.qr { width: 180px; margin: 0 auto; }
+.qr svg { width: 100%; height: auto; display: block; }
+.lien-hub { text-align: center; word-break: break-all; font-size: .8rem; }
+.ligne-boutons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.bouton.gris { background: var(--gris); }
+.bouton.refus { background: #fff; color: var(--rouge); border: 1px solid var(--rouge); }

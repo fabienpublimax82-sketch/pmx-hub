@@ -24,3 +24,9 @@ Démo interne : connexion par profil (direction, commercial, atelier, poseur), l
 
 - `signature-demo.html` : parcours de signature de devis simulé (mail → signature → statut dans la fiche). Aucun appel au vrai service.
 - `rh-demo.html` : congés et heures sup avec des salariés fictifs. La vraie version (données personnelles, paie) devra tourner sur le serveur de l'entreprise, avec une connexion par personne.
+
+## Appli installable
+
+- Version : `js/version.js` (seul endroit à changer, avec une ligne dans le journal). Le service worker la lit : changer le numéro déclenche la mise à jour.
+- Bouton ⓘ (barre du haut) ou lien sous les profils : installer, version et journal, mise à jour, partager, QR code (généré localement par `js/vendor/qrcode.js`, licence MIT), effacer les données du hub.
+- Une appli web ne peut pas se désinstaller elle-même : la fenêtre explique comment faire selon l'appareil.
