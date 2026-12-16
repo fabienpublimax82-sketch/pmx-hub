@@ -55,6 +55,9 @@
     // Appli atelier (repo pmx-atelier) : fiches de process + photos par dossier (?dossier=N lu par l'appli)
     { id: 'atelier', nom: 'Atelier', desc: 'Fiches de process, photos',
       url: BASE + 'pmx-atelier/', roles: ['direction', 'atelier'] },
+    // Suivi de prod (repo pmx-suivi) : dossiers x postes, retards, opérateurs (?dossier=N lu par l'appli)
+    { id: 'suivi', nom: 'Suivi de prod', desc: 'Dossiers, postes, retards',
+      url: BASE + 'pmx-suivi/', roles: ['direction', 'commercial'] },
     // Démo de la barre de scripts CorelDRAW (repo pmx-corel-demo), accueil seulement
     { id: 'corel', nom: 'Scripts Corel', desc: 'Barre Publimax (démo)',
       url: BASE + 'pmx-corel-demo/', roles: [] },
