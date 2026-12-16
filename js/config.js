@@ -52,6 +52,9 @@
       url: BASE + 'pilote-gwqe98yo67/?choisir', roles: ['direction', 'commercial', 'poseur'], chantier: 'carrefour' },
     { id: 'catalogue', nom: 'Catalogue',         desc: 'Survey Carrefour',
       url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' },
+    // Appli atelier (repo pmx-atelier) : fiches de process + photos par dossier (?dossier=N lu par l'appli)
+    { id: 'atelier', nom: 'Atelier', desc: 'Fiches de process, photos',
+      url: BASE + 'pmx-atelier/', roles: ['direction', 'atelier'] },
     // Démo de la barre de scripts CorelDRAW (repo pmx-corel-demo), accueil seulement
     { id: 'corel', nom: 'Scripts Corel', desc: 'Barre Publimax (démo)',
       url: BASE + 'pmx-corel-demo/', roles: [] },
