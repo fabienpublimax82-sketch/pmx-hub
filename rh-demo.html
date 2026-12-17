@@ -40,6 +40,29 @@
   .com { width: 100%; margin-top: 6px; padding: 7px 9px; border: 1px solid #cfd6d5; border-radius: 8px; font: inherit; font-size: .85rem; }
   .form-rh .cache, .com.cache { display: none; }
   body.large .page { max-width: 1700px; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-j { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); text-align: center; padding: 2px 0; }
+  .cal-c { min-height: 74px; border: 1px solid var(--gris-clair); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; background: #fff; overflow: hidden; }
+  .cal-c:hover { border-color: var(--bleu); }
+  .cal-c.vide { border: 0; background: none; cursor: default; }
+  .cal-c.we { background: #eef1f0; }
+  .cal-c.ferme { background: repeating-linear-gradient(135deg, #e4e7e6 0 6px, #eef1f0 6px 12px); }
+  .cal-c.auj { border: 2px solid var(--bleu); }
+  .cal-n { font-size: .8rem; font-weight: 600; color: var(--gris-fonce); }
+  .cal-f { font-size: .68rem; font-weight: 700; color: #fff; background: var(--gris-fonce); border-radius: 4px; padding: 1px 4px; align-self: flex-start; }
+  .puce { display: block; color: #fff; font-size: .72rem; font-weight: 600; border-radius: 4px; padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .puce.att { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.28) 0 4px, transparent 4px 8px); }
+  .puce.ref { background: #fff !important; color: var(--rouge); border: 1px solid var(--rouge); text-decoration: line-through; }
+  .legende .puce { display: inline-block; width: auto; height: auto; }
+  .puce-hs { padding: 1px 4px; font-size: .7rem; line-height: 16px; white-space: nowrap; }
+  .hs.ref { background: #fff; color: var(--rouge); border-color: var(--rouge); text-decoration: line-through; }
+  @media (max-width: 700px) {
+    .cal { gap: 2px; }
+    .cal-c { min-height: 54px; padding: 2px; }
+    .puce, .puce-hs { font-size: .6rem; padding: 1px 2px; }
+    .cal-f { font-size: .58rem; }
+    .puce-hs .long { display: none; }
+  }
   .dir { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 12px; align-items: start; }
   .dir-liste { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
   .compte { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 99px; background: var(--gris-clair); color: var(--gris-fonce); padding: 1px 6px; margin-left: 4px; }
@@ -137,8 +160,8 @@
   <p class="petit centre"><button class="lien" id="reinit">Remettre les données de démo à zéro</button></p>
 </main>
 
-<script src="js/config.js?v=22"></script>
-<script src="js/data.js?v=22"></script>
+<script src="js/config.js?v=23"></script>
+<script src="js/data.js?v=23"></script>
 <script>
 (function () {
   'use strict';
@@ -195,6 +218,38 @@
   }
   $('qui').addEventListener('change', function () { sessionStorage.setItem(CLE_QUI, $('qui').value); rendre(); });
 
+  /* ---------- calendrier du salarié : toutes SES demandes (absences + heures sup), mois par mois ---------- */
+  var COURT = { CP: 'CP', RTT: 'RTT', SANS_SOLDE: 'Sans solde', RECUP: 'Récup', AUTRE: 'Absence' };
+  function calendrierSalarie(rh, s) {
+    var ym = moisCourant(), an = +ym.slice(0, 4), mo = +ym.slice(5, 7) - 1;
+    var nbJ = new Date(an, mo + 1, 0).getDate(), auj = aujourdhui();
+    var mes = rh.demandes.filter(function (x) { return x.salarie === s.id; });
+    var ferm = rh.fermetures || [];
+    var decal = (new Date(an, mo, 1).getDay() + 6) % 7;   // lundi = 0
+    var html = '<section class="bloc"><div class="planning-tete"><h2>Mon calendrier</h2>' +
+      '<div class="nav-mois"><button class="bouton petit sec" data-mois="-1" aria-label="Mois précédent">‹</button>' +
+      '<b>' + MOIS[mo] + ' ' + an + '</b><button class="bouton petit sec" data-mois="1" aria-label="Mois suivant">›</button>' +
+      (ym !== auj.slice(0, 7) ? '<button class="lien" data-mois="0">aujourd\'hui</button>' : '') + '</div></div>';
+    html += '<div class="cal">' + ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(function (j) { return '<div class="cal-j">' + j + '</div>'; }).join('');
+    for (var k = 0; k < decal; k++) html += '<div class="cal-c vide"></div>';
+    for (var i = 1; i <= nbJ; i++) {
+      var d = ym + '-' + String(i).padStart(2, '0'), js = new Date(an, mo, i).getDay(), we = js === 0 || js === 6;
+      var f = ferm.filter(function (x) { return x.du <= d && x.au >= d; })[0];
+      var puces = mes.filter(function (x) { return x.type === 'HS' ? x.date === d : (!we && x.du <= d && x.au >= d); }).map(function (x) {
+        var etat = x.statut === 'attente' ? ' att' : x.statut === 'refusee' ? ' ref' : '';
+        var tit = esc(TYPES[x.type] + ' · ' + STATUTS[x.statut] + (x.motif ? ' · ' + x.motif : '') + (x.commentaire ? ' · « ' + x.commentaire + ' »' : ''));
+        if (x.type === 'HS') return '<b class="hs puce-hs' + etat + '" title="' + tit + '">' + nb(x.heures) + ' h<span class="long"> sup</span></b>';
+        return '<span class="puce t-' + esc(x.type) + etat + '" title="' + tit + '">' + esc(COURT[x.type] || x.type) + '</span>';
+      }).join('');
+      html += '<div class="cal-c' + (we ? ' we' : '') + (f ? ' ferme' : '') + (d === auj ? ' auj' : '') + '" data-jour="' + d + '">' +
+        '<span class="cal-n">' + i + '</span>' + (f ? '<span class="cal-f" title="' + esc(f.libelle) + '">Fermé</span>' : '') + puces + '</div>';
+    }
+    html += '</div><div class="legende"><span><i class="abs t-CP"></i>plein = validée</span><span><i class="abs t-CP att"></i>hachuré = en attente</span>' +
+      '<span><span class="puce t-CP ref">barré</span>= refusée</span><span><b class="hs">2,5</b>heures sup</span><span><i class="pt-ferme"></i>entreprise fermée</span></div>' +
+      '<p class="info-form">Astuce : clique sur un jour pour remplir les dates de ta demande.</p></section>';
+    return html;
+  }
+
   /* ---------- vue salarié : remplir une demande, suivre ses demandes ---------- */
   function vueSalarie(rh, s) {
     var mesDem = rh.demandes.filter(function (x) { return x.salarie === s.id; });
@@ -214,6 +269,7 @@
       '<button class="bouton">Envoyer</button>' +
       '</form><p class="info-form" id="infoDem"></p></section>';
 
+    html += calendrierSalarie(rh, s);
     html += '<section class="bloc"><h2>Mes demandes</h2>' + (mesDem.length ? mesDem.map(function (x) {
       return '<div class="demande"><div><strong>' + resume(x) + '</strong>' + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
     }).join('') : '<p class="vide-petit">Aucune demande.</p>') + '</section>';
@@ -254,6 +310,17 @@
     }
     f.type.addEventListener('change', function () { bascule(); lire(); });
     ['change', 'input'].forEach(function (ev) { f.addEventListener(ev, function (e) { if (e.target.name !== 'type') lire(); }); });
+    // Clic sur un jour du calendrier : remplit les dates (1er clic = début, 2e clic plus tard = fin)
+    [].forEach.call(document.querySelectorAll('.cal-c[data-jour]'), function (c) {
+      c.addEventListener('click', function () {
+        var d = c.getAttribute('data-jour');
+        if (modeHS) { f.date.value = d; }
+        else if (f.du.value && f.du.value === f.au.value && d > f.du.value) { f.au.value = d; }
+        else { f.du.value = d; f.au.value = d; }
+        lire();
+        f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var d = lire();

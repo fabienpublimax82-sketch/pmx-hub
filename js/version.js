@@ -1,8 +1,9 @@
 /* pmx-hub · version.js — LE SEUL endroit où changer la version.
    Lu par la page (affichage, journal) ET par le service worker (sw.js),
    donc changer ce numéro déclenche la mise à jour de l'appli installée. */
-var PMX_VERSION = 'h22';
+var PMX_VERSION = 'h23';
 var PMX_JOURNAL = [
+  { v: 'h23', date: '17/12/2026', texte: 'RH salarié : calendrier de toutes ses demandes (congés, heures sup), clic sur un jour = remplit les dates.' },
   { v: 'h22', date: '17/12/2026', texte: 'RH direction : pleine largeur, demandes compactes à gauche, planning avec légende à droite, clic = surligne au planning.' },
   { v: 'h21', date: '17/12/2026', texte: 'RH : heures sup bien visibles (bouton dédié, affichées au planning), liste « Déjà décidées » retirée.' },
   { v: 'h20', date: '17/12/2026', texte: 'RH : planning des absences (chevauchements), fermetures de l\'entreprise, export CSV pour la compta.' },
