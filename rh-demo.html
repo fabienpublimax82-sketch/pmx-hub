@@ -73,6 +73,12 @@
   .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .78rem; color: var(--gris); }
   .legende span { display: inline-flex; align-items: center; gap: 5px; }
   .legende .abs, .legende i { display: inline-block; width: 16px; height: 12px; margin: 0; border-radius: 3px; }
+  .hs { display: block; margin: 0 1px; border-radius: 4px; background: #fdebd0; color: #8a4b00; border: 1px solid #e8a33d; font-size: .62rem; font-weight: 700; line-height: 18px; letter-spacing: -.02em; }
+  .hs.att { background: #fff; border-style: dashed; }
+  .legende .hs { display: inline-block; width: auto; padding: 0 3px; }
+  .choix { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .choix button { flex: 1 1 160px; padding: 11px 12px; border-radius: 10px; border: 1px solid #cfd6d5; background: #fff; font: inherit; font-weight: 600; color: var(--gris-fonce); cursor: pointer; }
+  .choix button.on { background: var(--bleu-fonce); border-color: var(--bleu-fonce); color: #fff; }
   .pt-ferme { background: var(--gris-fonce); } .pt-chev { background: var(--rouge); }
   .circuit { font-size: .85rem; color: var(--gris); margin: -4px 0 14px; }
   @media (max-width: 700px) {
@@ -99,8 +105,8 @@
   <p class="petit centre"><button class="lien" id="reinit">Remettre les données de démo à zéro</button></p>
 </main>
 
-<script src="js/config.js?v=20"></script>
-<script src="js/data.js?v=20"></script>
+<script src="js/config.js?v=21"></script>
+<script src="js/data.js?v=21"></script>
 <script>
 (function () {
   'use strict';
@@ -164,11 +170,13 @@
 
     var html = '<p class="circuit">Tu remplis la demande, la direction la valide, puis la compta s\'occupe du reste.</p>';
     html += '<section class="bloc"><h2>Nouvelle demande</h2>' +
+      '<div class="choix" role="tablist"><button type="button" class="on" data-choix="abs">📅 Congé / absence</button>' +
+      '<button type="button" data-choix="hs">⏱ Heures sup</button></div>' +
       '<form class="form-rh" id="formDem">' +
-      '<label>Type<select name="type">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="p-jours">Type<select name="type">' + Object.keys(TYPES).filter(function (k) { return k !== 'HS'; }).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + '</option>'; }).join('') + '</select></label>' +
       '<label class="p-jours">Du<input type="date" name="du" min="' + auj + '"></label>' +
       '<label class="p-jours">Au<input type="date" name="au" min="' + auj + '"></label>' +
-      '<label class="p-heures cache">Date<input type="date" name="date" max="' + auj + '" value="' + auj + '"></label>' +
+      '<label class="p-heures cache">Jour travaillé<input type="date" name="date" max="' + auj + '" value="' + auj + '"></label>' +
       '<label class="p-heures cache">Heures<input type="number" name="heures" min="0.25" max="12" step="0.25" value="1"></label>' +
       '<label class="large">Motif (facultatif)<input name="motif" autocomplete="off"></label>' +
       '<button class="bouton">Envoyer</button>' +
@@ -180,8 +188,15 @@
 
     $('vue').innerHTML = html;
 
-    var f = $('formDem');
-    function estHS() { return f.type.value === 'HS'; }
+    var f = $('formDem'), modeHS = false;
+    function estHS() { return modeHS; }
+    [].forEach.call(document.querySelectorAll('[data-choix]'), function (b) {
+      b.addEventListener('click', function () {
+        modeHS = b.getAttribute('data-choix') === 'hs';
+        [].forEach.call(document.querySelectorAll('[data-choix]'), function (x) { x.classList.toggle('on', x === b); });
+        bascule(); lire();
+      });
+    });
     function bascule() {
       [].forEach.call(f.querySelectorAll('.p-jours'), function (l) { l.classList.toggle('cache', estHS()); });
       [].forEach.call(f.querySelectorAll('.p-heures'), function (l) { l.classList.toggle('cache', !estHS()); });
@@ -262,7 +277,7 @@
     }
     function cls(j) { return (j.we ? ' we' : '') + (j.ferme ? ' ferme' : '') + (j.d === auj ? ' auj' : ''); }
 
-    var html = '<section class="bloc"><div class="planning-tete"><h2>Planning des absences</h2>' +
+    var html = '<section class="bloc"><div class="planning-tete"><h2>Planning des absences et heures sup</h2>' +
       '<div class="nav-mois"><button class="bouton petit sec" data-mois="-1" aria-label="Mois précédent">‹</button>' +
       '<b>' + MOIS[mo] + ' ' + an + '</b><button class="bouton petit sec" data-mois="1" aria-label="Mois suivant">›</button>' +
       (ym !== auj.slice(0, 7) ? '<button class="lien" data-mois="0">aujourd\'hui</button>' : '') + '</div></div>';
@@ -275,10 +290,18 @@
         return '<td class="' + cls(j) + (j.ferme ? ' f' : '') + '"' + (j.ferme ? ' title="' + esc(j.ferme.libelle) + '"' : '') + '></td>';
       }).join('') + '</tr>';
     }
+    var hsMois = rh.demandes.filter(function (x) { return x.type === 'HS' && x.statut !== 'refusee' && x.date.slice(0, 7) === ym; });
     rh.salaries.forEach(function (s) {
       var mes = abs.filter(function (a) { return a.salarie === s.id; });
+      var mesHS = hsMois.filter(function (x) { return x.salarie === s.id; });
       html += '<tr><td class="nom">' + esc(s.nom) + '</td>' + jours.map(function (j) {
         var a = mes.filter(function (x) { return x.du <= j.d && x.au >= j.d; })[0];
+        var hs = mesHS.filter(function (x) { return x.date === j.d; });
+        if (hs.length) {
+          var tot = hs.reduce(function (t, x) { return t + x.heures; }, 0), att = hs.some(function (x) { return x.statut === 'attente'; });
+          return '<td class="' + cls(j) + '"><b class="hs' + (att ? ' att' : '') + '" title="' + esc(s.nom + ' · Heures sup · ' + nb(tot) + ' h · ' +
+            hs.map(function (x) { return STATUTS[x.statut] + (x.motif ? ' (' + x.motif + ')' : ''); }).join(', ')) + '">' + nb(tot) + '</b></td>';
+        }
         if (!a || j.we) return '<td class="' + cls(j) + '"></td>';
         return '<td class="' + cls(j) + '"><i class="abs t-' + esc(a.type) + (a.statut === 'attente' ? ' att' : '') + '" title="' +
           esc(s.nom + ' · ' + TYPES[a.type] + ' · ' + STATUTS[a.statut] + (a.motif ? ' · ' + a.motif : '')) + '"></i></td>';
@@ -290,7 +313,7 @@
     html += '<div class="legende">' + ['CP', 'RTT', 'SANS_SOLDE', 'RECUP', 'AUTRE'].map(function (k) {
       return '<span><i class="abs t-' + k + '"></i>' + esc(TYPES[k]) + '</span>';
     }).join('') + '<span><i class="abs t-CP att"></i>En attente (hachuré)</span><span><i class="pt-ferme"></i>Fermeture</span>' +
-      '<span><i class="pt-chev"></i>2 absents ou plus</span></div></section>';
+      '<span><i class="pt-chev"></i>2 absents ou plus</span><span><b class="hs">2,5</b>Heures sup validées</span><span><b class="hs att">2,5</b>Heures sup en attente</span></div></section>';
     return html;
   }
 
@@ -331,7 +354,6 @@
   function vueDirection(rh) {
     var nom = nomDe(rh);
     var attente = rh.demandes.filter(function (x) { return x.statut === 'attente'; });
-    var decidees = rh.demandes.filter(function (x) { return x.statut !== 'attente'; });
 
     var html = '<section class="tuiles">' +
       tuile(attente.length, 'à valider', attente.length ? 'rouge' : '') +
@@ -345,10 +367,6 @@
     }).join('') : '<p class="vide-petit">Rien à valider.</p>') + '</section>';
 
     html += planning(rh) + blocFermetures(rh);
-
-    html += '<section class="bloc"><h2>Déjà décidées</h2>' + (decidees.length ? decidees.map(function (x) {
-      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
-    }).join('') : '<p class="vide-petit">Aucune.</p>') + '</section>';
 
     $('vue').innerHTML = html;
 
