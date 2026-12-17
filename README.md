@@ -23,7 +23,7 @@ Démo interne : connexion par profil (direction, commercial, atelier, poseur), l
 ## Démos internes (données fictives)
 
 - `signature-demo.html` : parcours de signature de devis simulé (mail → signature → statut dans la fiche). Aucun appel au vrai service.
-- `rh-demo.html` : congés et heures sup avec des salariés fictifs. La vraie version (données personnelles, paie) devra tourner sur le serveur de l'entreprise, avec une connexion par personne.
+- `rh-demo.html` : fiches de demande RH (congés, heures sup…) avec des salariés fictifs. Le salarié demande, la direction valide ou refuse, la compta traite. Ce n'est pas la paie : aucun solde ni compteur. La vraie version (données personnelles) devra tourner sur le serveur de l'entreprise, avec une connexion par personne.
 
 ## Appli installable
 

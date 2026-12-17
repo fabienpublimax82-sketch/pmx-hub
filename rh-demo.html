@@ -9,7 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css?v=9">
 <!--
-  DÉMO UNIQUEMENT : congés et heures sup avec des salariés fictifs.
+  DÉMO UNIQUEMENT : fiches de demande (congés, heures sup...) avec des salariés fictifs.
+  Circuit : le salarié demande, la direction valide ou refuse, la compta traite.
+  Ce n'est PAS la paie : aucun solde, aucun compteur, aucun calcul à déduire.
   Données via PMX_DATA (js/data.js), gardées dans ce navigateur.
   La vraie version (données personnelles, paie) devra tourner sur le
   serveur de l'entreprise avec une connexion par personne.
@@ -24,10 +26,6 @@
   .form-rh .bouton { height: 42px; }
   .info-form { font-size: .85rem; color: var(--gris); margin: 8px 0 0; min-height: 1.2em; }
   .info-form.err { color: var(--rouge); }
-  .tableau { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  .tableau th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--gris-clair); }
-  .tableau td { padding: 8px; border-bottom: 1px solid var(--gris-clair); }
-  .tableau td.n, .tableau th.n { text-align: right; font-variant-numeric: tabular-nums; }
   .demande { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--gris-clair); }
   .demande:first-of-type { border-top: 0; }
   .demande .meta { font-size: .85rem; color: var(--gris); }
@@ -37,13 +35,15 @@
   .st-attente { background: #fff1d6; color: var(--orange); }
   .st-validee { background: #e3f3e8; color: var(--vert); }
   .st-refusee { background: var(--rouge-pale); color: var(--rouge); }
-  .suppr { background: none; border: 0; color: var(--gris); cursor: pointer; font-size: 1.1rem; }
-  .suppr:hover { color: var(--rouge); }
+  .st-traitee { background: var(--bleu-pale); color: var(--bleu-fonce); }
   .vide-petit { color: var(--gris); font-size: .9rem; margin: 0; }
-  .avert { background: #fff8e6; border-radius: var(--rayon); padding: 10px 14px; font-size: .85rem; color: var(--orange); margin-bottom: 12px; }
+  .com { width: 100%; margin-top: 6px; padding: 7px 9px; border: 1px solid #cfd6d5; border-radius: 8px; font: inherit; font-size: .85rem; }
+  .form-rh .cache { display: none; }
+  .circuit { font-size: .85rem; color: var(--gris); margin: -4px 0 14px; }
   @media (max-width: 700px) {
     .form-rh { grid-template-columns: 1fr 1fr; }
-    .tableau .masquable { display: none; }
+    .demande { grid-template-columns: 1fr; }
+    .demande > .pastille { justify-self: start; }
   }
 </style>
 </head>
@@ -51,7 +51,7 @@
 <header class="barre">
   <a class="retour" href="index.html" aria-label="Retour au hub">‹</a>
   <img class="logo" src="img/logo-blanc.png" alt="Publimax">
-  <span class="demo">RH · démo, salariés fictifs</span>
+  <span class="demo">Demandes RH · démo, salariés fictifs</span>
 </header>
 
 <main class="page">
@@ -63,16 +63,17 @@
   <p class="petit centre"><button class="lien" id="reinit">Remettre les données de démo à zéro</button></p>
 </main>
 
-<script src="js/config.js?v=9"></script>
-<script src="js/data.js?v=9"></script>
+<script src="js/config.js?v=19"></script>
+<script src="js/data.js?v=19"></script>
 <script>
 (function () {
   'use strict';
   var D = window.PMX_DATA;
   var $ = function (id) { return document.getElementById(id); };
   var CLE_QUI = 'pmx-rh-qui';
-  var TYPES = { CP: 'Congés payés', RTT: 'RTT', SANS_SOLDE: 'Sans solde' };
-  var STATUTS = { attente: 'En attente', validee: 'Validée', refusee: 'Refusée' };
+  // HS = saisie en heures sur une date ; les autres = une période en jours
+  var TYPES = { CP: 'Congés payés', RTT: 'RTT', SANS_SOLDE: 'Sans solde', HS: 'Heures sup', RECUP: 'Récupération', AUTRE: 'Absence autre' };
+  var STATUTS = { attente: 'En attente', validee: 'Validée', refusee: 'Refusée', traitee: 'Traitée compta' };
 
   /* ---------- utilitaires ---------- */
   function esc(t) {
@@ -84,40 +85,34 @@
   function aujourdhui() { return iso(new Date()); }
   function dateFr(s) { if (!s) return '—'; var p = s.slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function nb(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR'); }
-  function h(n) { return nb(n) + ' h'; }
-  // Jours ouvrés (lundi à vendredi) entre deux dates incluses. Les jours fériés ne sont pas déduits.
+  // Jours ouvrés (lundi à vendredi) entre deux dates incluses : juste une info, pas un décompte.
   function joursOuvres(du, au) {
     if (!du || !au || au < du) return 0;
     var d = new Date(du + 'T12:00:00'), f = new Date(au + 'T12:00:00'), n = 0;
     while (d <= f) { var j = d.getDay(); if (j !== 0 && j !== 6) n++; d.setDate(d.getDate() + 1); }
     return n;
   }
-  function periode(dm) { return dm.du === dm.au ? 'le ' + dateFr(dm.du) : 'du ' + dateFr(dm.du) + ' au ' + dateFr(dm.au); }
-
-  // Compteurs d'un salarié
-  function compteurs(rh, s) {
-    var mesDem = rh.demandes.filter(function (x) { return x.salarie === s.id; });
-    var cpPris = 0, cpAttente = 0;
-    mesDem.forEach(function (x) {
-      if (x.type !== 'CP') return;
-      if (x.statut === 'validee') cpPris += x.jours;
-      if (x.statut === 'attente') cpAttente += x.jours;
-    });
-    var mois = aujourdhui().slice(0, 7), an = aujourdhui().slice(0, 4), hsMois = 0, hsAn = 0;
-    rh.heures.forEach(function (x) {
-      if (x.salarie !== s.id) return;
-      if (x.date.slice(0, 7) === mois) hsMois += x.heures;
-      if (x.date.slice(0, 4) === an) hsAn += x.heures;
-    });
-    return { cpAcquis: s.cpAcquis, cpPris: cpPris, cpAttente: cpAttente, cpRestant: s.cpAcquis - cpPris, hsMois: hsMois, hsAn: hsAn };
+  // « Congés payés · 5 j du 12/01 au 16/01 » ou « Heures sup · 2,5 h le 14/12 »
+  function resume(x) {
+    if (x.type === 'HS') return esc(TYPES.HS) + ' · ' + nb(x.heures) + ' h le ' + dateFr(x.date);
+    var p = x.du === x.au ? 'le ' + dateFr(x.du) : 'du ' + dateFr(x.du) + ' au ' + dateFr(x.au);
+    return esc(TYPES[x.type] || x.type) + ' · ' + nb(x.jours) + ' j ' + p;
+  }
+  function pastille(st) { return '<span class="pastille st-' + esc(st) + '">' + esc(STATUTS[st]) + '</span>'; }
+  function suivi(x) {
+    var t = [];
+    if (x.motif) t.push(esc(x.motif));
+    t.push('demandée le ' + dateFr(x.creeLe));
+    if (x.decidePar) t.push((x.statut === 'refusee' ? 'refusée' : 'validée') + ' par ' + esc(x.decidePar) + ' le ' + dateFr(x.decideLe));
+    if (x.traitePar) t.push('traitée par ' + esc(x.traitePar) + ' le ' + dateFr(x.traiteLe));
+    return '<div class="meta">' + t.join(' · ') + (x.commentaire ? '<br>« ' + esc(x.commentaire) + ' »' : '') + '</div>';
   }
   function tuile(n, t, cls) { return '<div class="tuile ' + (cls || '') + '"><b>' + n + '</b><span>' + esc(t) + '</span></div>'; }
-  function pastille(st) { return '<span class="pastille st-' + esc(st) + '">' + esc(STATUTS[st]) + '</span>'; }
 
   /* ---------- sélecteur « Je suis » ---------- */
   function remplirQui(rh) {
     var cur = sessionStorage.getItem(CLE_QUI) || 'direction';
-    $('qui').innerHTML = '<option value="direction">Direction</option>' +
+    $('qui').innerHTML = '<option value="direction">Direction</option><option value="compta">Comptabilité</option>' +
       '<optgroup label="Salariés (fictifs)">' + rh.salaries.map(function (s) {
         return '<option value="' + esc(s.id) + '">' + esc(s.nom) + ' · ' + esc(s.poste) + '</option>';
       }).join('') + '</optgroup>';
@@ -126,131 +121,122 @@
   }
   $('qui').addEventListener('change', function () { sessionStorage.setItem(CLE_QUI, $('qui').value); rendre(); });
 
-  /* ---------- vue salarié ---------- */
+  /* ---------- vue salarié : remplir une demande, suivre ses demandes ---------- */
   function vueSalarie(rh, s) {
-    var c = compteurs(rh, s);
     var mesDem = rh.demandes.filter(function (x) { return x.salarie === s.id; });
-    var mesH = rh.heures.filter(function (x) { return x.salarie === s.id; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var auj = aujourdhui();
 
-    var html = '<section class="tuiles">' +
-      tuile(nb(c.cpRestant) + ' j', 'congés restants') +
-      tuile(nb(c.cpAttente) + ' j', 'en attente de validation', c.cpAttente ? '' : '') +
-      tuile(h(c.hsMois), 'heures sup ce mois') +
-      tuile(h(c.hsAn), 'heures sup cette année') + '</section>';
-
-    html += '<section class="bloc"><h2>Demander un congé</h2>' +
-      '<form class="form-rh" id="formConge">' +
+    var html = '<p class="circuit">Tu remplis la demande, la direction la valide, puis la compta s\'occupe du reste.</p>';
+    html += '<section class="bloc"><h2>Nouvelle demande</h2>' +
+      '<form class="form-rh" id="formDem">' +
       '<label>Type<select name="type">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + '</option>'; }).join('') + '</select></label>' +
-      '<label>Du<input type="date" name="du" required min="' + aujourdhui() + '"></label>' +
-      '<label>Au<input type="date" name="au" required min="' + aujourdhui() + '"></label>' +
-      '<label>Motif (facultatif)<input name="motif" autocomplete="off"></label>' +
-      '<button class="bouton">Envoyer la demande</button>' +
-      '</form><p class="info-form" id="infoConge">Acquis ' + nb(c.cpAcquis) + ' j, pris ' + nb(c.cpPris) + ' j.</p></section>';
+      '<label class="p-jours">Du<input type="date" name="du" min="' + auj + '"></label>' +
+      '<label class="p-jours">Au<input type="date" name="au" min="' + auj + '"></label>' +
+      '<label class="p-heures cache">Date<input type="date" name="date" max="' + auj + '" value="' + auj + '"></label>' +
+      '<label class="p-heures cache">Heures<input type="number" name="heures" min="0.25" max="12" step="0.25" value="1"></label>' +
+      '<label class="large">Motif (facultatif)<input name="motif" autocomplete="off"></label>' +
+      '<button class="bouton">Envoyer</button>' +
+      '</form><p class="info-form" id="infoDem"></p></section>';
 
     html += '<section class="bloc"><h2>Mes demandes</h2>' + (mesDem.length ? mesDem.map(function (x) {
-      return '<div class="demande"><div><strong>' + esc(TYPES[x.type]) + ' · ' + nb(x.jours) + ' j</strong> ' + esc(periode(x)) +
-        '<div class="meta">' + (x.motif ? esc(x.motif) + ' · ' : '') + 'demandée le ' + dateFr(x.creeLe) +
-        (x.decidePar ? ' · ' + esc(STATUTS[x.statut].toLowerCase()) + ' par ' + esc(x.decidePar) + ' le ' + dateFr(x.decideLe) : '') +
-        '</div></div>' + pastille(x.statut) + '</div>';
+      return '<div class="demande"><div><strong>' + resume(x) + '</strong>' + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
     }).join('') : '<p class="vide-petit">Aucune demande.</p>') + '</section>';
-
-    html += '<section class="bloc"><h2>Mes heures sup</h2>' + (mesH.length
-      ? '<table class="tableau"><tr><th>Date</th><th>Motif</th><th class="n">Heures</th></tr>' + mesH.map(function (x) {
-        return '<tr><td>' + dateFr(x.date) + '</td><td>' + esc(x.motif) + '</td><td class="n">' + h(x.heures) + '</td></tr>';
-      }).join('') + '</table>'
-      : '<p class="vide-petit">Aucune heure sup notée.</p>') +
-      '<p class="info-form">Les heures sup sont notées par la direction.</p></section>';
 
     $('vue').innerHTML = html;
 
-    var f = $('formConge');
-    function maj() {
-      var j = joursOuvres(f.du.value, f.au.value), info = $('infoConge');
-      if (f.du.value && !f.au.value) f.au.value = f.du.value;
-      if (!f.du.value || !f.au.value) { info.className = 'info-form'; info.textContent = 'Acquis ' + nb(c.cpAcquis) + ' j, pris ' + nb(c.cpPris) + ' j.'; return j; }
-      if (f.au.value < f.du.value) { info.className = 'info-form err'; info.textContent = 'La date de fin est avant la date de début.'; return 0; }
-      if (!j) { info.className = 'info-form err'; info.textContent = 'Aucun jour ouvré sur cette période.'; return 0; }
-      if (f.type.value === 'CP' && j > c.cpRestant - c.cpAttente) {
-        info.className = 'info-form err';
-        info.textContent = j + ' jour(s) ouvré(s) : c\'est plus que ton solde disponible (' + nb(c.cpRestant - c.cpAttente) + ' j).';
-        return 0;
-      }
-      info.className = 'info-form'; info.textContent = j + ' jour(s) ouvré(s), hors jours fériés.';
-      return j;
+    var f = $('formDem');
+    function estHS() { return f.type.value === 'HS'; }
+    function bascule() {
+      [].forEach.call(f.querySelectorAll('.p-jours'), function (l) { l.classList.toggle('cache', estHS()); });
+      [].forEach.call(f.querySelectorAll('.p-heures'), function (l) { l.classList.toggle('cache', !estHS()); });
     }
-    ['change', 'input'].forEach(function (ev) { f.addEventListener(ev, maj); });
+    function info(texte, err) { var i = $('infoDem'); i.className = 'info-form' + (err ? ' err' : ''); i.textContent = texte || ''; }
+    // Contrôle simple, renvoie la demande prête ou null
+    function lire() {
+      if (estHS()) {
+        var n = parseFloat(String(f.heures.value).replace(',', '.'));
+        if (!f.date.value) { info('Indique la date.', true); return null; }
+        if (!(n > 0)) { info('Indique le nombre d\'heures.', true); return null; }
+        info('');
+        return { type: 'HS', date: f.date.value, heures: n };
+      }
+      if (f.du.value && !f.au.value) f.au.value = f.du.value;
+      if (!f.du.value) { info(''); return null; }
+      if (f.au.value < f.du.value) { info('La date de fin est avant la date de début.', true); return null; }
+      var j = joursOuvres(f.du.value, f.au.value);
+      if (!j) { info('Aucun jour ouvré sur cette période.', true); return null; }
+      info(j + ' jour(s) ouvré(s), pour info.');
+      return { type: f.type.value, du: f.du.value, au: f.au.value, jours: j };
+    }
+    f.type.addEventListener('change', function () { bascule(); lire(); });
+    ['change', 'input'].forEach(function (ev) { f.addEventListener(ev, function (e) { if (e.target.name !== 'type') lire(); }); });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var j = maj();
-      if (!j) return;
-      D.rhDemander({ salarie: s.id, type: f.type.value, du: f.du.value, au: f.au.value, jours: j, motif: f.motif.value.trim() }).then(rendre);
+      var d = lire();
+      if (!d) { if (!estHS() && !f.du.value) info('Indique la date de début.', true); return; }
+      d.salarie = s.id; d.motif = f.motif.value.trim();
+      D.rhDemander(d).then(rendre);
     });
   }
 
-  /* ---------- vue direction ---------- */
+  /* ---------- vue direction : valider ou refuser ---------- */
+  function nomDe(rh) { var p = {}; rh.salaries.forEach(function (s) { p[s.id] = s.nom; }); return function (id) { return esc(p[id] || '?'); }; }
+
   function vueDirection(rh) {
-    var parId = {}; rh.salaries.forEach(function (s) { parId[s.id] = s; });
+    var nom = nomDe(rh);
     var attente = rh.demandes.filter(function (x) { return x.statut === 'attente'; });
     var decidees = rh.demandes.filter(function (x) { return x.statut !== 'attente'; });
-    var auj = aujourdhui();
-    var fin7 = iso(new Date(Date.now() + 7 * 86400000));
-    var absents = rh.demandes.filter(function (x) { return x.statut === 'validee' && x.du <= fin7 && x.au >= auj; });
-    var totalMois = rh.salaries.reduce(function (t, s) { return t + compteurs(rh, s).hsMois; }, 0);
 
     var html = '<section class="tuiles">' +
-      tuile(attente.length, 'demandes à traiter', attente.length ? 'rouge' : '') +
-      tuile(absents.length, 'absences sous 7 jours') +
-      tuile(h(totalMois), 'heures sup ce mois') +
-      tuile(rh.salaries.length, 'salariés') + '</section>';
+      tuile(attente.length, 'à valider', attente.length ? 'rouge' : '') +
+      tuile(rh.demandes.filter(function (x) { return x.statut === 'validee'; }).length, 'chez la compta') + '</section>';
 
-    html += '<section class="bloc"><h2>Demandes à traiter</h2>' + (attente.length ? attente.map(function (x) {
-      var s = parId[x.salarie] || { nom: '?' }, c = compteurs(rh, s);
-      return '<div class="demande"><div><strong>' + esc(s.nom) + '</strong> · ' + esc(TYPES[x.type]) + ' · ' + nb(x.jours) + ' j ' + esc(periode(x)) +
-        '<div class="meta">' + (x.motif ? esc(x.motif) + ' · ' : '') + 'solde CP actuel ' + nb(c.cpRestant) + ' j</div></div>' +
+    html += '<section class="bloc"><h2>À valider</h2>' + (attente.length ? attente.map(function (x) {
+      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) +
+        '<input class="com" id="com-' + esc(x.id) + '" placeholder="Commentaire (facultatif)" autocomplete="off"></div>' +
         '<div class="boutons"><button class="bouton petit" data-decider="validee" data-id="' + esc(x.id) + '">Valider</button>' +
         '<button class="bouton petit refus" data-decider="refusee" data-id="' + esc(x.id) + '">Refuser</button></div></div>';
-    }).join('') : '<p class="vide-petit">Rien à traiter.</p>') + '</section>';
+    }).join('') : '<p class="vide-petit">Rien à valider.</p>') + '</section>';
 
-    html += '<section class="bloc"><h2>Par salarié</h2><table class="tableau"><tr><th>Salarié</th><th class="masquable">Poste</th>' +
-      '<th class="n">CP restants</th><th class="n masquable">En attente</th><th class="n">HS mois</th><th class="n">HS année</th></tr>' +
-      rh.salaries.map(function (s) {
-        var c = compteurs(rh, s);
-        return '<tr><td>' + esc(s.nom) + '</td><td class="masquable">' + esc(s.poste) + '</td><td class="n">' + nb(c.cpRestant) + ' j</td>' +
-          '<td class="n masquable">' + (c.cpAttente ? nb(c.cpAttente) + ' j' : '—') + '</td><td class="n">' + h(c.hsMois) + '</td><td class="n">' + h(c.hsAn) + '</td></tr>';
-      }).join('') + '</table></section>';
-
-    html += '<section class="bloc"><h2>Noter des heures sup</h2><form class="form-rh" id="formHS">' +
-      '<label>Salarié<select name="salarie">' + rh.salaries.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nom) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Date<input type="date" name="date" required value="' + auj + '" max="' + auj + '"></label>' +
-      '<label>Heures<input type="number" name="heures" required min="0.25" max="12" step="0.25" value="1"></label>' +
-      '<label>Motif<input name="motif" autocomplete="off" placeholder="ex. pose de nuit"></label>' +
-      '<button class="bouton">Ajouter</button></form>' +
-      '<table class="tableau" style="margin-top:12px"><tr><th>Date</th><th>Salarié</th><th class="masquable">Motif</th><th class="n">Heures</th><th></th></tr>' +
-      rh.heures.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).map(function (x) {
-        return '<tr><td>' + dateFr(x.date) + '</td><td>' + esc((parId[x.salarie] || {}).nom) + '</td><td class="masquable">' + esc(x.motif) + '</td>' +
-          '<td class="n">' + h(x.heures) + '</td><td class="n"><button class="suppr" title="Supprimer" data-suppr="' + esc(x.id) + '">×</button></td></tr>';
-      }).join('') + '</table></section>';
-
-    html += '<section class="bloc"><h2>Demandes traitées</h2>' + (decidees.length ? decidees.map(function (x) {
-      return '<div class="demande"><div><strong>' + esc((parId[x.salarie] || {}).nom) + '</strong> · ' + esc(TYPES[x.type]) + ' · ' + nb(x.jours) + ' j ' + esc(periode(x)) +
-        '<div class="meta">' + esc(STATUTS[x.statut].toLowerCase()) + ' par ' + esc(x.decidePar) + ' le ' + dateFr(x.decideLe) + '</div></div>' + pastille(x.statut) + '</div>';
+    html += '<section class="bloc"><h2>Déjà décidées</h2>' + (decidees.length ? decidees.map(function (x) {
+      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
     }).join('') : '<p class="vide-petit">Aucune.</p>') + '</section>';
 
     $('vue').innerHTML = html;
+  }
 
-    $('formHS').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var f = e.target, n = parseFloat(String(f.heures.value).replace(',', '.'));
-      if (!(n > 0)) return;
-      D.rhAjouterHeures({ salarie: f.salarie.value, date: f.date.value, heures: n, motif: f.motif.value.trim(), saisiPar: 'Direction' }).then(rendre);
-    });
+  /* ---------- vue compta : demandes validées à traiter ---------- */
+  function vueCompta(rh) {
+    var nom = nomDe(rh);
+    var aTraiter = rh.demandes.filter(function (x) { return x.statut === 'validee'; });
+    var traitees = rh.demandes.filter(function (x) { return x.statut === 'traitee'; })
+      .sort(function (a, b) { return String(b.traiteLe).localeCompare(String(a.traiteLe)); });
+
+    var html = '<section class="tuiles">' +
+      tuile(aTraiter.length, 'à traiter', aTraiter.length ? 'rouge' : '') +
+      tuile(traitees.length, 'traitées') + '</section>';
+
+    html += '<section class="bloc"><h2>Validées, à traiter</h2>' + (aTraiter.length ? aTraiter.map(function (x) {
+      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' +
+        '<div class="boutons"><button class="bouton petit" data-traiter="' + esc(x.id) + '">Traité</button></div></div>';
+    }).join('') : '<p class="vide-petit">Rien à traiter.</p>') + '</section>';
+
+    html += '<section class="bloc"><h2>Déjà traitées</h2>' + (traitees.length ? traitees.map(function (x) {
+      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
+    }).join('') : '<p class="vide-petit">Aucune.</p>') + '</section>';
+
+    $('vue').innerHTML = html;
   }
 
   $('vue').addEventListener('click', function (e) {
     var b = e.target.closest('[data-decider]');
-    if (b) { D.rhDecider(b.getAttribute('data-id'), b.getAttribute('data-decider'), 'Direction').then(rendre); return; }
-    var s = e.target.closest('[data-suppr]');
-    if (s && confirm('Supprimer cette ligne d\'heures sup ?')) D.rhSupprimerHeures(s.getAttribute('data-suppr')).then(rendre);
+    if (b) {
+      var id = b.getAttribute('data-id'), c = document.getElementById('com-' + id);
+      D.rhDecider(id, b.getAttribute('data-decider'), 'Direction', c ? c.value.trim() : '').then(rendre, rendre);
+      return;
+    }
+    var t = e.target.closest('[data-traiter]');
+    if (t) D.rhTraiter(t.getAttribute('data-traiter'), 'Comptabilité').then(rendre, rendre);
   });
   $('reinit').addEventListener('click', function () {
     if (confirm('Remettre toutes les données de démo à zéro (dossiers et RH) ?')) D.reinitialiser().then(rendre);
@@ -261,6 +247,7 @@
       remplirQui(rh);
       var qui = $('qui').value;
       if (qui === 'direction') vueDirection(rh);
+      else if (qui === 'compta') vueCompta(rh);
       else vueSalarie(rh, rh.salaries.filter(function (s) { return s.id === qui; })[0]);
     });
   }

@@ -12,8 +12,8 @@
      PMX_DATA.majDossier(numero, modif, auteur, texteHistorique) -> dossier
      PMX_DATA.ajouterNote(numero, texte, auteur) -> dossier
      PMX_DATA.reinitialiser()            -> remet les données fictives (dossiers + RH)
-     RH (démo) : PMX_DATA.rh(), rhDemander(d), rhDecider(id, statut, auteur),
-                 rhAjouterHeures(s), rhSupprimerHeures(id)
+     RH (démo) : PMX_DATA.rh(), rhDemander(d), rhDecider(id, statut, auteur, commentaire),
+                 rhTraiter(id, auteur)   (circuit salarié → direction → compta)
 
    Forme d'un dossier :
      { numero, client, objet, ville, adresse, commercial, chantier,
@@ -136,76 +136,71 @@
     },
     reinitialiser: function () {
       ecrire(seed());
-      try { localStorage.removeItem(CLE_RH); } catch (e) { /* rien */ }
+      try { localStorage.removeItem(CLE_RH); localStorage.removeItem('pmx-hub-rh-v1'); } catch (e) { /* rien */ }
       return Promise.resolve();
     },
 
-    /* ---------- RH (démo) : congés et heures sup ---------- */
+    /* ---------- RH (démo) : fiches de demande ---------- */
     rh: function () {
       return Promise.resolve(copie(lireRh()));
     },
     rhDemander: function (demande) {
       var rh = lireRh();
-      demande.id = 'C' + Date.now();
+      demande.id = 'D' + Date.now();
       demande.statut = 'attente';
       demande.creeLe = maintenant();
       rh.demandes.unshift(demande);
       ecrireRh(rh);
       return Promise.resolve(copie(demande));
     },
-    rhDecider: function (id, statut, auteur) {
+    rhDecider: function (id, statut, auteur, commentaire) {
       var rh = lireRh();
       var d = rh.demandes.filter(function (x) { return x.id === id; })[0];
       if (!d) return Promise.reject(new Error('Demande introuvable'));
+      if (d.statut !== 'attente') return Promise.reject(new Error('Demande déjà décidée'));
       d.statut = statut; d.decidePar = auteur; d.decideLe = maintenant();
+      if (commentaire) d.commentaire = commentaire;
       ecrireRh(rh);
       return Promise.resolve(copie(d));
     },
-    rhAjouterHeures: function (saisie) {
+    rhTraiter: function (id, auteur) {
       var rh = lireRh();
-      saisie.id = 'H' + Date.now();
-      saisie.creeLe = maintenant();
-      rh.heures.unshift(saisie);
+      var d = rh.demandes.filter(function (x) { return x.id === id; })[0];
+      if (!d) return Promise.reject(new Error('Demande introuvable'));
+      if (d.statut !== 'validee') return Promise.reject(new Error('Seule une demande validée se traite'));
+      d.statut = 'traitee'; d.traitePar = auteur; d.traiteLe = maintenant();
       ecrireRh(rh);
-      return Promise.resolve(copie(saisie));
-    },
-    rhSupprimerHeures: function (id) {
-      var rh = lireRh();
-      rh.heures = rh.heures.filter(function (x) { return x.id !== id; });
-      ecrireRh(rh);
-      return Promise.resolve();
+      return Promise.resolve(copie(d));
     }
   };
 
   /* ---------- données RH fictives ----------
-     salaries : { id, nom, poste, cpAcquis }   (aucun vrai prénom : repo public)
-     demandes : { id, salarie, type: CP|RTT|SANS_SOLDE, du, au, jours, motif, statut: attente|validee|refusee, ... }
-     heures   : { id, salarie, date, heures, motif, saisiPar } */
-  var CLE_RH = 'pmx-hub-rh-v1';
+     Simple circuit de demande, PAS de paie : aucun solde, aucun compteur.
+     salaries : { id, nom, poste }   (aucun vrai prénom : repo public)
+     demandes : { id, salarie, type: CP|RTT|SANS_SOLDE|HS|RECUP|AUTRE,
+                  du, au, jours (info)  ou  date, heures (heures sup),
+                  motif, statut: attente|validee|refusee|traitee,
+                  creeLe, decidePar, decideLe, commentaire, traitePar, traiteLe } */
+  var CLE_RH = 'pmx-hub-rh-v2';
 
   function seedRh() {
     return {
       salaries: [
-        { id: 's1', nom: 'Poseur 1',     poste: 'Pose',        cpAcquis: 25 },
-        { id: 's2', nom: 'Poseur 2',     poste: 'Pose',        cpAcquis: 22.5 },
-        { id: 's3', nom: 'Atelier 1',    poste: 'Atelier',     cpAcquis: 25 },
-        { id: 's4', nom: 'Atelier 2',    poste: 'Atelier',     cpAcquis: 18 },
-        { id: 's5', nom: 'Graphiste',    poste: 'Studio',      cpAcquis: 25 },
-        { id: 's6', nom: 'Commercial 1', poste: 'Commercial',  cpAcquis: 20 }
+        { id: 's1', nom: 'Poseur 1',     poste: 'Pose' },
+        { id: 's2', nom: 'Poseur 2',     poste: 'Pose' },
+        { id: 's3', nom: 'Atelier 1',    poste: 'Atelier' },
+        { id: 's4', nom: 'Atelier 2',    poste: 'Atelier' },
+        { id: 's5', nom: 'Graphiste',    poste: 'Studio' },
+        { id: 's6', nom: 'Commercial 1', poste: 'Commercial' }
       ],
       demandes: [
-        { id: 'C1', salarie: 's1', type: 'CP', du: jour(20), au: jour(24), jours: 5, motif: 'Vacances', statut: 'attente', creeLe: jour(-2) },
-        { id: 'C2', salarie: 's4', type: 'RTT', du: jour(6), au: jour(6), jours: 1, motif: '', statut: 'attente', creeLe: jour(-1) },
-        { id: 'C3', salarie: 's3', type: 'CP', du: jour(-30), au: jour(-26), jours: 5, motif: 'Toussaint', statut: 'validee', creeLe: jour(-60), decidePar: 'Direction', decideLe: jour(-58) },
-        { id: 'C4', salarie: 's2', type: 'CP', du: jour(-12), au: jour(-10), jours: 3, motif: '', statut: 'validee', creeLe: jour(-40), decidePar: 'Direction', decideLe: jour(-39) },
-        { id: 'C5', salarie: 's6', type: 'CP', du: jour(3), au: jour(4), jours: 2, motif: 'Salon', statut: 'refusee', creeLe: jour(-5), decidePar: 'Direction', decideLe: jour(-4) }
-      ],
-      heures: [
-        { id: 'H1', salarie: 's1', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', saisiPar: 'Direction' },
-        { id: 'H2', salarie: 's2', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', saisiPar: 'Direction' },
-        { id: 'H3', salarie: 's3', date: jour(-6), heures: 1.5, motif: 'Urgence enseigne pharmacie', saisiPar: 'Direction' },
-        { id: 'H4', salarie: 's1', date: jour(-20), heures: 3, motif: 'Dépannage samedi', saisiPar: 'Direction' },
-        { id: 'H5', salarie: 's4', date: jour(-9), heures: 1, motif: 'Finition totem', saisiPar: 'Direction' }
+        { id: 'D1', salarie: 's1', type: 'CP', du: jour(20), au: jour(24), motif: 'Vacances', statut: 'attente', creeLe: jour(-2) },
+        { id: 'D2', salarie: 's2', type: 'HS', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'attente', creeLe: jour(-2) },
+        { id: 'D3', salarie: 's4', type: 'RTT', du: jour(6), au: jour(6), motif: '', statut: 'attente', creeLe: jour(-1) },
+        { id: 'D4', salarie: 's1', type: 'HS', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'validee', creeLe: jour(-3), decidePar: 'Direction', decideLe: jour(-2) },
+        { id: 'D5', salarie: 's3', type: 'AUTRE', du: jour(9), au: jour(9), motif: 'Enfant malade (prévu RDV)', statut: 'validee', creeLe: jour(-4), decidePar: 'Direction', decideLe: jour(-3) },
+        { id: 'D6', salarie: 's6', type: 'CP', du: jour(3), au: jour(4), motif: 'Salon', statut: 'refusee', creeLe: jour(-5), decidePar: 'Direction', decideLe: jour(-4), commentaire: 'Salon Carrefour ce jour-là, on en reparle.' },
+        { id: 'D7', salarie: 's2', type: 'CP', du: jour(-12), au: jour(-10), motif: '', statut: 'traitee', creeLe: jour(-40), decidePar: 'Direction', decideLe: jour(-39), traitePar: 'Comptabilité', traiteLe: jour(-8) }
       ]
     };
   }
@@ -221,7 +216,7 @@
       if (brut) return JSON.parse(brut);
     } catch (e) { /* on repart du seed */ }
     var s = seedRh();
-    s.demandes.forEach(function (d) { d.jours = ouvres(d.du, d.au) || 1; });
+    s.demandes.forEach(function (d) { if (d.du) d.jours = ouvres(d.du, d.au) || 1; });
     ecrireRh(s);
     return s;
   }

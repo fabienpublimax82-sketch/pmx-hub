@@ -72,7 +72,7 @@
     { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
       url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true },
     // Démo RH : congés et heures sup (accueil seulement, pas dans les fiches dossier)
-    { id: 'rh', nom: 'RH (démo)', desc: 'Congés, heures sup',
+    { id: 'rh', nom: 'RH (démo)', desc: 'Demandes de congé, heures sup',
       url: 'rh-demo.html', roles: [], memeOnglet: true }
   ];
 
