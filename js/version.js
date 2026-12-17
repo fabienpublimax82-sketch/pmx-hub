@@ -1,8 +1,9 @@
 /* pmx-hub · version.js — LE SEUL endroit où changer la version.
    Lu par la page (affichage, journal) ET par le service worker (sw.js),
    donc changer ce numéro déclenche la mise à jour de l'appli installée. */
-var PMX_VERSION = 'h14';
+var PMX_VERSION = 'h15';
 var PMX_JOURNAL = [
+  { v: 'h15', date: '17/12/2026', texte: 'Accueil : applis à l\'étude séparées des applis en service.' },
   { v: 'h14', date: '17/12/2026', texte: 'Atelier, Suivi de prod et Catalogue enseignes en pointillés (pas encore aboutis).' },
   { v: 'h13', date: '16/12/2026', texte: 'Bouton Suivi de prod (démo) : dossiers par poste, retards, opérateurs.' },
   { v: 'h12', date: '16/12/2026', texte: 'Bouton Atelier (démo) : fiches de process et photos par dossier.' },

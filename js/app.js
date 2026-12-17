@@ -84,15 +84,20 @@
       }).join('') +
       '</div>' +
       '<h2 class="titre-applis">Ouvrir une appli</h2>' +
-      '<div class="applis accueil">' +
-      C.APPLIS.map(function (x) {
-        return '<a class="appli' + ((x.memeOnglet || x.enCours) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
-          '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
-      }).join('') +
-      '</div>' +
+      '<div class="applis accueil">' + C.APPLIS.filter(function (x) { return !aLEtude(x); }).map(boutonAccueil).join('') + '</div>' +
+      '<h2 class="titre-applis etude">À l\'étude</h2>' +
+      '<p class="petit sous-etude">Maquettes et démos, pas encore en service.</p>' +
+      '<div class="applis accueil">' + C.APPLIS.filter(aLEtude).map(boutonAccueil).join('') + '</div>' +
       '<p><button class="lien-appli" data-appli>Installer l\'appli · Partager · QR code · Version ' + esc(window.PMX_VERSION || '') + '</button></p>' +
       '<p class="petit">Démo interne. Pas de mot de passe, rien n\'est envoyé : tout reste dans ce navigateur.</p>' +
       '</main>';
+  }
+
+  // Appli « à l'étude » (pas encore en service) : démo interne ou enCours dans config.js
+  function aLEtude(x) { return !!(x.memeOnglet || x.enCours); }
+  function boutonAccueil(x) {
+    return '<a class="appli' + (aLEtude(x) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
+      '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
   }
 
   /* ---------- écran 2 : liste des dossiers ---------- */

@@ -195,3 +195,5 @@ a { color: var(--bleu-fonce); }
 .ligne-boutons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .bouton.gris { background: var(--gris); }
 .bouton.refus { background: #fff; color: var(--rouge); border: 1px solid var(--rouge); }
+.titre-applis.etude { margin-top: 22px; padding-top: 16px; border-top: 1px dashed #c9d3d6; }
+.sous-etude { margin: -4px 0 10px; }
