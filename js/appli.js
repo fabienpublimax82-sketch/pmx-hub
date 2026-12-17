@@ -212,12 +212,44 @@
     }
   }
 
+  // Bouton ⟳ : récupère la dernière version sans fermer l'appli.
+  // 1) demande au navigateur de revérifier sw.js, 2) active un nouveau service worker s'il y en a un,
+  // 3) vide seulement les caches du hub (pas ceux des autres applis github.io), 4) recharge.
+  function actualiser(bouton) {
+    if (bouton) bouton.classList.add('tourne');
+    var fini = false;
+    function recharger() { if (fini) return; fini = true; location.reload(); }
+    setTimeout(recharger, 4000); // filet de sécurité : on recharge quoi qu'il arrive
+    var etape = (navigator.serviceWorker && navigator.serviceWorker.getRegistration)
+      ? navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (!reg) return null;
+          return reg.update().then(function () {
+            var nouveau = reg.waiting || reg.installing;
+            if (!nouveau) return null;
+            return new Promise(function (ok) {
+              function activer() { nouveau.postMessage('ACTIVER'); ok(); }
+              if (nouveau.state === 'installed') activer();
+              else nouveau.addEventListener('statechange', function () { if (nouveau.state === 'installed') activer(); });
+              setTimeout(ok, 2500);
+            });
+          });
+        })
+      : Promise.resolve();
+    etape.catch(function () {}).then(function () {
+      return window.caches ? caches.keys().then(function (ks) {
+        return Promise.all(ks.filter(function (k) { return k.indexOf('pmx-hub-') === 0; }).map(function (k) { return caches.delete(k); }));
+      }) : null;
+    }).catch(function () {}).then(recharger);
+  }
+
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-appli]')) { e.preventDefault(); ouvrir(); }
+    var b = e.target.closest('[data-actualiser]');
+    if (b) { e.preventDefault(); actualiser(b); }
   });
 
   // Vérification discrète au démarrage, pour afficher la pastille « mise à jour »
   setTimeout(verifierVersion, 3000);
 
-  window.PMX_APPLI = { ouvrir: ouvrir };
+  window.PMX_APPLI = { ouvrir: ouvrir, actualiser: actualiser };
 })();

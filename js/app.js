@@ -67,6 +67,7 @@
       '<img class="logo" src="img/logo-blanc.png" alt="Publimax">' +
       '<span class="demo">Démo · données fictives</span>' +
       (profil ? '<button class="profil" data-action="deconnexion" title="Changer de profil">' + esc(profil.nom) + ' ⇄</button>' : '') +
+      '<button class="btn-appli" data-actualiser title="Actualiser (dernière version)" aria-label="Actualiser">⟳</button>' +
       '<button class="btn-appli" data-appli title="Installer, version, partager">ⓘ</button>' +
       '</header>';
   }
@@ -75,6 +76,7 @@
   function ecranConnexion() {
     app.innerHTML =
       '<main class="connexion">' +
+      '<button class="btn-actualiser" data-actualiser title="Actualiser (dernière version)">⟳ Actualiser</button>' +
       '<img class="logo-grand" src="img/logo.png" alt="Publimax, enseignes et publicité">' +
       '<h1>Qui es-tu ?</h1>' +
       '<div class="profils">' +

@@ -197,3 +197,12 @@ a { color: var(--bleu-fonce); }
 .bouton.refus { background: #fff; color: var(--rouge); border: 1px solid var(--rouge); }
 .titre-applis.etude { margin-top: 22px; padding-top: 16px; border-top: 1px dashed #c9d3d6; }
 .sous-etude { margin: -4px 0 10px; }
+
+/* ---------- bouton Actualiser ---------- */
+.btn-actualiser {
+  position: absolute; top: 12px; right: 12px; background: #fff; color: var(--bleu-fonce);
+  border: 1px solid var(--gris-clair); border-radius: 99px; padding: 6px 12px; font-size: .85rem; font-weight: 600; cursor: pointer;
+}
+.btn-actualiser:hover { background: var(--bleu-pale); }
+.maj-dispo .btn-actualiser { border-color: #e0a94a; box-shadow: 0 0 0 2px rgba(224,169,74,.35); }
+.tourne { opacity: .6; pointer-events: none; }
