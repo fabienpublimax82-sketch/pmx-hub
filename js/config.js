@@ -65,6 +65,9 @@
     // Catalogue général d'enseignes (repo pmx-catalogue-enseignes), accueil seulement
     { id: 'enseignes', nom: 'Catalogue enseignes', desc: 'Produits, scripts Corel, devis',
       url: BASE + 'pmx-catalogue-enseignes/', roles: [], enCours: true },
+    // Palette méca (repo pmx-palette-meca) : couleurs d'usinage TypeEdit, accueil seulement
+    { id: 'palette', nom: 'Palette méca', desc: 'Couleurs d\'usinage TypeEdit',
+      url: BASE + 'pmx-palette-meca/', roles: [], enCours: true },
     // Démo interne au hub : parcours de signature simulé (aucun appel au vrai service).
     { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
       url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true },
