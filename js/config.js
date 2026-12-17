@@ -54,16 +54,17 @@
       url: BASE + 'publimax-catalogue/', roles: ['direction', 'commercial'], chantier: 'carrefour' },
     // Appli atelier (repo pmx-atelier) : fiches de process + photos par dossier (?dossier=N lu par l'appli)
     { id: 'atelier', nom: 'Atelier', desc: 'Fiches de process, photos',
-      url: BASE + 'pmx-atelier/', roles: ['direction', 'atelier'] },
+      url: BASE + 'pmx-atelier/', roles: ['direction', 'atelier'], enCours: true },
     // Suivi de prod (repo pmx-suivi) : dossiers x postes, retards, opérateurs (?dossier=N lu par l'appli)
     { id: 'suivi', nom: 'Suivi de prod', desc: 'Dossiers, postes, retards',
-      url: BASE + 'pmx-suivi/', roles: ['direction', 'commercial'] },
+      url: BASE + 'pmx-suivi/', roles: ['direction', 'commercial'], enCours: true },
+    // enCours: true = appli pas encore aboutie → contour en pointillés sur le bouton
     // Démo de la barre de scripts CorelDRAW (repo pmx-corel-demo), accueil seulement
     { id: 'corel', nom: 'Scripts Corel', desc: 'Barre Publimax (démo)',
       url: BASE + 'pmx-corel-demo/', roles: [] },
     // Catalogue général d'enseignes (repo pmx-catalogue-enseignes), accueil seulement
     { id: 'enseignes', nom: 'Catalogue enseignes', desc: 'Produits, scripts Corel, devis',
-      url: BASE + 'pmx-catalogue-enseignes/', roles: [] },
+      url: BASE + 'pmx-catalogue-enseignes/', roles: [], enCours: true },
     // Démo interne au hub : parcours de signature simulé (aucun appel au vrai service).
     { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
       url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true },

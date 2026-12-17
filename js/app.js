@@ -86,7 +86,7 @@
       '<h2 class="titre-applis">Ouvrir une appli</h2>' +
       '<div class="applis accueil">' +
       C.APPLIS.map(function (x) {
-        return '<a class="appli' + (x.memeOnglet ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
+        return '<a class="appli' + ((x.memeOnglet || x.enCours) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
           '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
       }).join('') +
       '</div>' +
@@ -224,7 +224,7 @@
 
       if (applis.length) {
         html += '<section class="bloc"><h2>Ouvrir dans</h2><div class="applis">' + applis.map(function (x) {
-          return '<a class="appli' + (x.memeOnglet ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(C.lienAppli(x, d.numero)) + '">' +
+          return '<a class="appli' + ((x.memeOnglet || x.enCours) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(C.lienAppli(x, d.numero)) + '">' +
             '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
         }).join('') + '</div></section>';
       }
