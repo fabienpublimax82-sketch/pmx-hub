@@ -13,7 +13,8 @@
      PMX_DATA.ajouterNote(numero, texte, auteur) -> dossier
      PMX_DATA.reinitialiser()            -> remet les données fictives (dossiers + RH)
      RH (démo) : PMX_DATA.rh(), rhDemander(d), rhDecider(id, statut, auteur, commentaire),
-                 rhTraiter(id, auteur)   (circuit salarié → direction → compta)
+                 rhTraiter(id, auteur)   (circuit salarié → direction → compta),
+                 rhAjouterFermeture({du, au, libelle}), rhSupprimerFermeture(id)
 
    Forme d'un dossier :
      { numero, client, objet, ville, adresse, commercial, chantier,
@@ -136,7 +137,7 @@
     },
     reinitialiser: function () {
       ecrire(seed());
-      try { localStorage.removeItem(CLE_RH); localStorage.removeItem('pmx-hub-rh-v1'); } catch (e) { /* rien */ }
+      try { localStorage.removeItem(CLE_RH); localStorage.removeItem('pmx-hub-rh-v1'); localStorage.removeItem('pmx-hub-rh-v2'); } catch (e) { /* rien */ }
       return Promise.resolve();
     },
 
@@ -163,6 +164,20 @@
       ecrireRh(rh);
       return Promise.resolve(copie(d));
     },
+    rhAjouterFermeture: function (f) {
+      var rh = lireRh();
+      f.id = 'F' + Date.now();
+      rh.fermetures.push(f);
+      rh.fermetures.sort(function (a, b) { return a.du.localeCompare(b.du); });
+      ecrireRh(rh);
+      return Promise.resolve(copie(f));
+    },
+    rhSupprimerFermeture: function (id) {
+      var rh = lireRh();
+      rh.fermetures = rh.fermetures.filter(function (x) { return x.id !== id; });
+      ecrireRh(rh);
+      return Promise.resolve();
+    },
     rhTraiter: function (id, auteur) {
       var rh = lireRh();
       var d = rh.demandes.filter(function (x) { return x.id === id; })[0];
@@ -180,8 +195,16 @@
      demandes : { id, salarie, type: CP|RTT|SANS_SOLDE|HS|RECUP|AUTRE,
                   du, au, jours (info)  ou  date, heures (heures sup),
                   motif, statut: attente|validee|refusee|traitee,
-                  creeLe, decidePar, decideLe, commentaire, traitePar, traiteLe } */
-  var CLE_RH = 'pmx-hub-rh-v2';
+                  creeLe, decidePar, decideLe, commentaire, traitePar, traiteLe }
+     fermetures : { id, du, au, libelle }   (fermetures de l'entreprise, saisies par la direction) */
+  var CLE_RH = 'pmx-hub-rh-v3';
+
+  // Comme jour(), mais repoussé au lundi si ça tombe un week-end
+  function jourOuvre(decalage) {
+    var d = new Date(jour(decalage) + 'T12:00:00');
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
 
   function seedRh() {
     return {
@@ -195,12 +218,17 @@
       ],
       demandes: [
         { id: 'D1', salarie: 's1', type: 'CP', du: jour(20), au: jour(24), motif: 'Vacances', statut: 'attente', creeLe: jour(-2) },
-        { id: 'D2', salarie: 's2', type: 'HS', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'attente', creeLe: jour(-2) },
-        { id: 'D3', salarie: 's4', type: 'RTT', du: jour(6), au: jour(6), motif: '', statut: 'attente', creeLe: jour(-1) },
-        { id: 'D4', salarie: 's1', type: 'HS', date: jour(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'validee', creeLe: jour(-3), decidePar: 'Direction', decideLe: jour(-2) },
-        { id: 'D5', salarie: 's3', type: 'AUTRE', du: jour(9), au: jour(9), motif: 'Enfant malade (prévu RDV)', statut: 'validee', creeLe: jour(-4), decidePar: 'Direction', decideLe: jour(-3) },
+        { id: 'D2', salarie: 's2', type: 'HS', date: jourOuvre(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'attente', creeLe: jour(-2) },
+        { id: 'D3', salarie: 's4', type: 'RTT', du: jourOuvre(6), au: jourOuvre(6), motif: '', statut: 'attente', creeLe: jour(-1) },
+        { id: 'D4', salarie: 's1', type: 'HS', date: jourOuvre(-3), heures: 2.5, motif: 'Pose Carrefour, fin de chantier', statut: 'validee', creeLe: jour(-3), decidePar: 'Direction', decideLe: jour(-2) },
+        { id: 'D5', salarie: 's3', type: 'AUTRE', du: jourOuvre(4), au: jourOuvre(4), motif: 'Enfant malade (prévu RDV)', statut: 'validee', creeLe: jour(-4), decidePar: 'Direction', decideLe: jour(-3) },
         { id: 'D6', salarie: 's6', type: 'CP', du: jour(3), au: jour(4), motif: 'Salon', statut: 'refusee', creeLe: jour(-5), decidePar: 'Direction', decideLe: jour(-4), commentaire: 'Salon Carrefour ce jour-là, on en reparle.' },
-        { id: 'D7', salarie: 's2', type: 'CP', du: jour(-12), au: jour(-10), motif: '', statut: 'traitee', creeLe: jour(-40), decidePar: 'Direction', decideLe: jour(-39), traitePar: 'Comptabilité', traiteLe: jour(-8) }
+        { id: 'D7', salarie: 's2', type: 'CP', du: jour(-12), au: jour(-10), motif: '', statut: 'traitee', creeLe: jour(-40), decidePar: 'Direction', decideLe: jour(-39), traitePar: 'Comptabilité', traiteLe: jour(-8) },
+        { id: 'D8', salarie: 's5', type: 'CP', du: jour(22), au: jour(28), motif: 'Ski', statut: 'attente', creeLe: jour(-1) },
+        { id: 'D9', salarie: 's3', type: 'RECUP', du: jourOuvre(23), au: jourOuvre(23), motif: '', statut: 'validee', creeLe: jour(-6), decidePar: 'Direction', decideLe: jour(-5) }
+      ],
+      fermetures: [
+        { id: 'F1', du: jour(8), au: jour(15), libelle: 'Fermeture de fin d\'année' }
       ]
     };
   }
@@ -213,7 +241,7 @@
   function lireRh() {
     try {
       var brut = localStorage.getItem(CLE_RH);
-      if (brut) return JSON.parse(brut);
+      if (brut) { var r = JSON.parse(brut); if (!r.fermetures) r.fermetures = []; return r; }
     } catch (e) { /* on repart du seed */ }
     var s = seedRh();
     s.demandes.forEach(function (d) { if (d.du) d.jours = ouvres(d.du, d.au) || 1; });

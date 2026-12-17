@@ -39,11 +39,47 @@
   .vide-petit { color: var(--gris); font-size: .9rem; margin: 0; }
   .com { width: 100%; margin-top: 6px; padding: 7px 9px; border: 1px solid #cfd6d5; border-radius: 8px; font: inherit; font-size: .85rem; }
   .form-rh .cache { display: none; }
+  .form-rh input, .form-rh select { min-width: 0; width: 100%; box-sizing: border-box; }
+  .alerte { font-size: .82rem; color: var(--orange); background: #fff8e6; border-radius: 8px; padding: 5px 9px; margin-top: 6px; }
+  .alerte .lien { font-size: .82rem; }
+  .suppr { background: none; border: 0; color: var(--gris); cursor: pointer; font-size: 1.2rem; }
+  .suppr:hover { color: var(--rouge); }
+  .bouton.sec { background: #fff; color: var(--bleu-fonce); border: 1px solid #cfd6d5; }
+  .bouton.sec:hover { background: var(--bleu-pale); }
+  .planning-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .planning-tete h2 { margin: 0; }
+  .nav-mois { display: flex; align-items: center; gap: 8px; }
+  .nav-mois b { min-width: 9.5em; text-align: center; text-transform: capitalize; }
+  .nav-mois .bouton { padding: 4px 12px; font-size: 1.1rem; line-height: 1; }
+  .planning-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .planning { border-collapse: separate; border-spacing: 0; font-size: .75rem; min-width: 100%; }
+  .planning th, .planning td { width: 24px; min-width: 24px; height: 28px; padding: 0; text-align: center; border-bottom: 1px solid var(--gris-clair); }
+  .planning thead th { font-weight: 600; color: var(--gris-fonce); height: 34px; line-height: 1.1; border-radius: 6px 6px 0 0; }
+  .planning thead th span { display: block; font-size: .62rem; color: var(--gris); font-weight: 400; }
+  .planning .nom { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; width: 96px; min-width: 96px; padding-right: 8px; white-space: nowrap; font-weight: 600; color: var(--gris-fonce); }
+  .planning .we { background: #eef1f0; }
+  .planning .ferme { background-image: linear-gradient(rgba(60,60,59,.13), rgba(60,60,59,.13)); }
+  .planning .ligne-ferme td.f { background: var(--gris-fonce); }
+  .planning .ligne-ferme .nom { color: var(--gris); font-weight: 400; font-style: italic; }
+  .planning .auj { box-shadow: inset 2px 0 0 var(--bleu), inset -2px 0 0 var(--bleu); }
+  .planning thead th.chev { background: var(--rouge); color: #fff; }
+  .planning thead th.chev span { color: #fff; }
+  .planning tfoot td { color: var(--gris); font-weight: 600; border-bottom: 0; }
+  .planning tfoot td.chev { color: var(--rouge); }
+  .abs { display: block; height: 18px; margin: 0 -1px; border-radius: 3px; }
+  .t-CP { background: var(--bleu); } .t-RTT { background: #2e7d4f; } .t-SANS_SOLDE { background: #8a8a89; }
+  .t-RECUP { background: #6a4c93; } .t-AUTRE { background: #c77700; }
+  .abs.att { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.75) 0 3px, transparent 3px 6px); }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .78rem; color: var(--gris); }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .legende .abs, .legende i { display: inline-block; width: 16px; height: 12px; margin: 0; border-radius: 3px; }
+  .pt-ferme { background: var(--gris-fonce); } .pt-chev { background: var(--rouge); }
   .circuit { font-size: .85rem; color: var(--gris); margin: -4px 0 14px; }
   @media (max-width: 700px) {
     .form-rh { grid-template-columns: 1fr 1fr; }
     .demande { grid-template-columns: 1fr; }
     .demande > .pastille { justify-self: start; }
+    .demande:has(> .suppr) { grid-template-columns: 1fr auto; }
   }
 </style>
 </head>
@@ -63,8 +99,8 @@
   <p class="petit centre"><button class="lien" id="reinit">Remettre les données de démo à zéro</button></p>
 </main>
 
-<script src="js/config.js?v=19"></script>
-<script src="js/data.js?v=19"></script>
+<script src="js/config.js?v=20"></script>
+<script src="js/data.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -165,7 +201,8 @@
       if (f.au.value < f.du.value) { info('La date de fin est avant la date de début.', true); return null; }
       var j = joursOuvres(f.du.value, f.au.value);
       if (!j) { info('Aucun jour ouvré sur cette période.', true); return null; }
-      info(j + ' jour(s) ouvré(s), pour info.');
+      var fe = fermeturesSur(rh, { du: f.du.value, au: f.au.value });
+      info(j + ' jour(s) ouvré(s), pour info.' + (fe.length ? ' Attention : l\'entreprise est fermée sur une partie (' + fe.map(function (x) { return x.libelle; }).join(', ') + ').' : ''), false);
       return { type: f.type.value, du: f.du.value, au: f.au.value, jours: j };
     }
     f.type.addEventListener('change', function () { bascule(); lire(); });
@@ -177,6 +214,115 @@
       d.salarie = s.id; d.motif = f.motif.value.trim();
       D.rhDemander(d).then(rendre);
     });
+  }
+
+  /* ---------- absences, fermetures, chevauchements ---------- */
+  // Une absence = toute demande hors heures sup, ni refusée (en attente, validée ou traitée)
+  function absences(rh) {
+    return rh.demandes.filter(function (x) { return x.type !== 'HS' && x.statut !== 'refusee'; });
+  }
+  function seCroisent(a, b) { return a.du <= b.au && a.au >= b.du; }
+  // Chevauchement sur au moins un jour ouvré (un week-end en commun ne compte pas)
+  function croisentOuvre(a, b) {
+    var du = a.du > b.du ? a.du : b.du, au = a.au < b.au ? a.au : b.au;
+    return du <= au && joursOuvres(du, au) > 0;
+  }
+  function fermeturesSur(rh, x) { return (rh.fermetures || []).filter(function (f) { return seCroisent(f, x); }); }
+  // Alertes d'une demande : fermeture + autres salariés absents en même temps
+  function alertes(rh, x, nom) {
+    if (x.type === 'HS') return '';
+    var t = [];
+    fermeturesSur(rh, x).forEach(function (f) { t.push('pendant la fermeture « ' + esc(f.libelle) + ' »'); });
+    var autres = absences(rh).filter(function (a) { return a.id !== x.id && a.salarie !== x.salarie && croisentOuvre(a, x); });
+    if (autres.length) t.push('en même temps que ' + autres.map(function (a) {
+      return nom(a.salarie) + ' (' + esc(STATUTS[a.statut].toLowerCase()) + ')';
+    }).join(', '));
+    return t.length ? '<div class="alerte">⚠ ' + t.join(' · ') + ' <button class="lien" data-voir="' + esc(x.du.slice(0, 7)) + '">voir au planning</button></div>' : '';
+  }
+
+  /* ---------- planning mensuel : une ligne par salarié, une colonne par jour ---------- */
+  var CLE_MOIS = 'pmx-rh-mois';
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var JS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  function moisCourant() { return sessionStorage.getItem(CLE_MOIS) || aujourdhui().slice(0, 7); }
+  function decalerMois(ym, n) { var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return iso(d).slice(0, 7); }
+
+  function planning(rh) {
+    var ym = moisCourant(), an = +ym.slice(0, 4), mo = +ym.slice(5, 7) - 1;
+    var nbJ = new Date(an, mo + 1, 0).getDate(), auj = aujourdhui();
+    var abs = absences(rh), ferm = rh.fermetures || [];
+    var jours = [];
+    for (var i = 1; i <= nbJ; i++) {
+      var d = ym + '-' + String(i).padStart(2, '0'), js = new Date(an, mo, i).getDay();
+      var f = ferm.filter(function (x) { return x.du <= d && x.au >= d; })[0];
+      var qui = {};
+      abs.forEach(function (a) { if (a.du <= d && a.au >= d) qui[a.salarie] = true; });
+      var n = Object.keys(qui).length, ouvre = js !== 0 && js !== 6 && !f;
+      jours.push({ d: d, n: i, js: js, we: js === 0 || js === 6, ferme: f, absents: ouvre ? n : 0 });
+    }
+    function cls(j) { return (j.we ? ' we' : '') + (j.ferme ? ' ferme' : '') + (j.d === auj ? ' auj' : ''); }
+
+    var html = '<section class="bloc"><div class="planning-tete"><h2>Planning des absences</h2>' +
+      '<div class="nav-mois"><button class="bouton petit sec" data-mois="-1" aria-label="Mois précédent">‹</button>' +
+      '<b>' + MOIS[mo] + ' ' + an + '</b><button class="bouton petit sec" data-mois="1" aria-label="Mois suivant">›</button>' +
+      (ym !== auj.slice(0, 7) ? '<button class="lien" data-mois="0">aujourd\'hui</button>' : '') + '</div></div>';
+    html += '<div class="planning-scroll"><table class="planning"><thead><tr><th class="nom"></th>' + jours.map(function (j) {
+      return '<th class="' + cls(j) + (j.absents >= 2 ? ' chev' : '') + '" title="' + (j.absents >= 2 ? j.absents + ' absents' : '') + '">' +
+        '<span>' + JS[j.js] + '</span>' + j.n + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    if (jours.some(function (j) { return j.ferme; })) {
+      html += '<tr class="ligne-ferme"><td class="nom">Fermeture</td>' + jours.map(function (j) {
+        return '<td class="' + cls(j) + (j.ferme ? ' f' : '') + '"' + (j.ferme ? ' title="' + esc(j.ferme.libelle) + '"' : '') + '></td>';
+      }).join('') + '</tr>';
+    }
+    rh.salaries.forEach(function (s) {
+      var mes = abs.filter(function (a) { return a.salarie === s.id; });
+      html += '<tr><td class="nom">' + esc(s.nom) + '</td>' + jours.map(function (j) {
+        var a = mes.filter(function (x) { return x.du <= j.d && x.au >= j.d; })[0];
+        if (!a || j.we) return '<td class="' + cls(j) + '"></td>';
+        return '<td class="' + cls(j) + '"><i class="abs t-' + esc(a.type) + (a.statut === 'attente' ? ' att' : '') + '" title="' +
+          esc(s.nom + ' · ' + TYPES[a.type] + ' · ' + STATUTS[a.statut] + (a.motif ? ' · ' + a.motif : '')) + '"></i></td>';
+      }).join('') + '</tr>';
+    });
+    html += '</tbody><tfoot><tr><td class="nom">Absents</td>' + jours.map(function (j) {
+      return '<td class="' + cls(j) + (j.absents >= 2 ? ' chev' : '') + '">' + (j.absents || '') + '</td>';
+    }).join('') + '</tr></tfoot></table></div>';
+    html += '<div class="legende">' + ['CP', 'RTT', 'SANS_SOLDE', 'RECUP', 'AUTRE'].map(function (k) {
+      return '<span><i class="abs t-' + k + '"></i>' + esc(TYPES[k]) + '</span>';
+    }).join('') + '<span><i class="abs t-CP att"></i>En attente (hachuré)</span><span><i class="pt-ferme"></i>Fermeture</span>' +
+      '<span><i class="pt-chev"></i>2 absents ou plus</span></div></section>';
+    return html;
+  }
+
+  function blocFermetures(rh) {
+    var ferm = rh.fermetures || [];
+    return '<section class="bloc"><h2>Fermetures de l\'entreprise</h2>' + (ferm.length ? ferm.map(function (f) {
+      return '<div class="demande"><div><strong>' + esc(f.libelle) + '</strong> ' + (f.du === f.au ? 'le ' + dateFr(f.du) : 'du ' + dateFr(f.du) + ' au ' + dateFr(f.au)) + '</div>' +
+        '<button class="suppr" title="Supprimer" data-suppr-ferm="' + esc(f.id) + '">×</button></div>';
+    }).join('') : '<p class="vide-petit">Aucune fermeture prévue.</p>') +
+      '<form class="form-rh" id="formFerm" style="margin-top:10px">' +
+      '<label>Du<input type="date" name="du" required></label><label>Au<input type="date" name="au"></label>' +
+      '<label>Libellé<input name="libelle" autocomplete="off" placeholder="ex. Fermeture d\'août"></label>' +
+      '<button class="bouton">Ajouter</button></form><p class="info-form" id="infoFerm"></p></section>';
+  }
+
+  /* ---------- export CSV pour la compta (point-virgule + BOM : s'ouvre direct dans Excel) ---------- */
+  function exporterCsv(rh, liste) {
+    var parId = {}; rh.salaries.forEach(function (s) { parId[s.id] = s; });
+    function c(v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    function n(v) { return v == null ? '' : String(v).replace('.', ','); }
+    var lignes = [['Salarié', 'Poste', 'Type', 'Du', 'Au', 'Jours ouvrés', 'Date', 'Heures', 'Motif', 'Validée par', 'Validée le', 'Commentaire']];
+    liste.forEach(function (x) {
+      var s = parId[x.salarie] || {};
+      lignes.push([s.nom, s.poste, TYPES[x.type], x.du ? dateFr(x.du) : '', x.au ? dateFr(x.au) : '', x.du ? n(x.jours) : '',
+        x.date ? dateFr(x.date) : '', n(x.heures), x.motif, x.decidePar, dateFr(x.decideLe), x.commentaire]);
+    });
+    var csv = '\ufeff' + lignes.map(function (l) { return l.map(c).join(';'); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'demandes-rh-a-traiter-' + aujourdhui() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
   /* ---------- vue direction : valider ou refuser ---------- */
@@ -192,17 +338,26 @@
       tuile(rh.demandes.filter(function (x) { return x.statut === 'validee'; }).length, 'chez la compta') + '</section>';
 
     html += '<section class="bloc"><h2>À valider</h2>' + (attente.length ? attente.map(function (x) {
-      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) +
+      return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + alertes(rh, x, nom) +
         '<input class="com" id="com-' + esc(x.id) + '" placeholder="Commentaire (facultatif)" autocomplete="off"></div>' +
         '<div class="boutons"><button class="bouton petit" data-decider="validee" data-id="' + esc(x.id) + '">Valider</button>' +
         '<button class="bouton petit refus" data-decider="refusee" data-id="' + esc(x.id) + '">Refuser</button></div></div>';
     }).join('') : '<p class="vide-petit">Rien à valider.</p>') + '</section>';
+
+    html += planning(rh) + blocFermetures(rh);
 
     html += '<section class="bloc"><h2>Déjà décidées</h2>' + (decidees.length ? decidees.map(function (x) {
       return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' + pastille(x.statut) + '</div>';
     }).join('') : '<p class="vide-petit">Aucune.</p>') + '</section>';
 
     $('vue').innerHTML = html;
+
+    $('formFerm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target, du = f.du.value, au = f.au.value || du, info = $('infoFerm');
+      if (au < du) { info.className = 'info-form err'; info.textContent = 'La date de fin est avant la date de début.'; return; }
+      D.rhAjouterFermeture({ du: du, au: au, libelle: f.libelle.value.trim() || 'Fermeture' }).then(rendre);
+    });
   }
 
   /* ---------- vue compta : demandes validées à traiter ---------- */
@@ -216,7 +371,8 @@
       tuile(aTraiter.length, 'à traiter', aTraiter.length ? 'rouge' : '') +
       tuile(traitees.length, 'traitées') + '</section>';
 
-    html += '<section class="bloc"><h2>Validées, à traiter</h2>' + (aTraiter.length ? aTraiter.map(function (x) {
+    html += '<section class="bloc"><div class="planning-tete"><h2>Validées, à traiter</h2>' +
+      (aTraiter.length ? '<button class="bouton petit sec" id="csv">Exporter pour la paie (CSV)</button>' : '') + '</div>' + (aTraiter.length ? aTraiter.map(function (x) {
       return '<div class="demande"><div><strong>' + nom(x.salarie) + '</strong> · ' + resume(x) + suivi(x) + '</div>' +
         '<div class="boutons"><button class="bouton petit" data-traiter="' + esc(x.id) + '">Traité</button></div></div>';
     }).join('') : '<p class="vide-petit">Rien à traiter.</p>') + '</section>';
@@ -226,6 +382,7 @@
     }).join('') : '<p class="vide-petit">Aucune.</p>') + '</section>';
 
     $('vue').innerHTML = html;
+    if ($('csv')) $('csv').addEventListener('click', function () { exporterCsv(rh, aTraiter); });
   }
 
   $('vue').addEventListener('click', function (e) {
@@ -236,7 +393,22 @@
       return;
     }
     var t = e.target.closest('[data-traiter]');
-    if (t) D.rhTraiter(t.getAttribute('data-traiter'), 'Comptabilité').then(rendre, rendre);
+    if (t) { D.rhTraiter(t.getAttribute('data-traiter'), 'Comptabilité').then(rendre, rendre); return; }
+    var m = e.target.closest('[data-mois]');
+    if (m) {
+      var k = +m.getAttribute('data-mois');
+      sessionStorage.setItem(CLE_MOIS, k ? decalerMois(moisCourant(), k) : aujourdhui().slice(0, 7));
+      rendre(); return;
+    }
+    var v = e.target.closest('[data-voir]');
+    if (v) {
+      sessionStorage.setItem(CLE_MOIS, v.getAttribute('data-voir'));
+      rendre();
+      setTimeout(function () { var p = document.querySelector('.planning-scroll'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+      return;
+    }
+    var sf = e.target.closest('[data-suppr-ferm]');
+    if (sf && confirm('Supprimer cette fermeture ?')) D.rhSupprimerFermeture(sf.getAttribute('data-suppr-ferm')).then(rendre);
   });
   $('reinit').addEventListener('click', function () {
     if (confirm('Remettre toutes les données de démo à zéro (dossiers et RH) ?')) D.reinitialiser().then(rendre);
