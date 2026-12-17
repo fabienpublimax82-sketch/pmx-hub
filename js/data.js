@@ -137,7 +137,7 @@
     },
     reinitialiser: function () {
       ecrire(seed());
-      try { localStorage.removeItem(CLE_RH); localStorage.removeItem('pmx-hub-rh-v1'); localStorage.removeItem('pmx-hub-rh-v2'); } catch (e) { /* rien */ }
+      try { localStorage.removeItem(CLE_RH); localStorage.removeItem('pmx-hub-rh-v1'); localStorage.removeItem('pmx-hub-rh-v2'); localStorage.removeItem('pmx-hub-rh-v3'); } catch (e) { /* rien */ }
       return Promise.resolve();
     },
 
@@ -197,7 +197,7 @@
                   motif, statut: attente|validee|refusee|traitee,
                   creeLe, decidePar, decideLe, commentaire, traitePar, traiteLe }
      fermetures : { id, du, au, libelle }   (fermetures de l'entreprise, saisies par la direction) */
-  var CLE_RH = 'pmx-hub-rh-v3';
+  var CLE_RH = 'pmx-hub-rh-v4';
 
   // Comme jour(), mais repoussé au lundi si ça tombe un week-end
   function jourOuvre(decalage) {
@@ -225,6 +225,8 @@
         { id: 'D6', salarie: 's6', type: 'CP', du: jour(3), au: jour(4), motif: 'Salon', statut: 'refusee', creeLe: jour(-5), decidePar: 'Direction', decideLe: jour(-4), commentaire: 'Salon Carrefour ce jour-là, on en reparle.' },
         { id: 'D7', salarie: 's2', type: 'CP', du: jour(-12), au: jour(-10), motif: '', statut: 'traitee', creeLe: jour(-40), decidePar: 'Direction', decideLe: jour(-39), traitePar: 'Comptabilité', traiteLe: jour(-8) },
         { id: 'D8', salarie: 's5', type: 'CP', du: jour(22), au: jour(28), motif: 'Ski', statut: 'attente', creeLe: jour(-1) },
+        { id: 'D10', salarie: 's2', type: 'HS', date: jourOuvre(-1), heures: 3, motif: 'Dépose enseigne, retour tardif', statut: 'attente', creeLe: jour(0) },
+        { id: 'D11', salarie: 's3', type: 'HS', date: jourOuvre(-8), heures: 1.5, motif: 'Urgence enseigne pharmacie', statut: 'validee', creeLe: jour(-8), decidePar: 'Direction', decideLe: jour(-7) },
         { id: 'D9', salarie: 's3', type: 'RECUP', du: jourOuvre(23), au: jourOuvre(23), motif: '', statut: 'validee', creeLe: jour(-6), decidePar: 'Direction', decideLe: jour(-5) }
       ],
       fermetures: [

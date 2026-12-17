@@ -64,6 +64,25 @@
     .puce-hs .long { display: none; }
   }
   .dir { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .onglets-rh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .onglets-rh button { padding: 10px 18px; border-radius: 10px; border: 1px solid #cfd6d5; background: #fff; font: inherit; font-weight: 600; color: var(--gris-fonce); cursor: pointer; }
+  .onglets-rh button.on { background: var(--bleu-fonce); border-color: var(--bleu-fonce); color: #fff; }
+  .onglets-rh .petit { margin-left: auto; }
+  .sal { border-top: 1px solid var(--gris-clair); }
+  .sal-tete { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 4px; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; color: var(--gris-fonce); }
+  .sal-tete:hover { background: #f7f9f9; }
+  .sal-tete .compte { margin-left: auto; }
+  .sal-tete .chev { color: var(--gris); width: 1em; }
+  .sal.ouvert > .sal-tete { color: var(--bleu-fonce); }
+  .sal-corps { padding: 0 0 10px 14px; }
+  .sal-corps .ligne-dem:first-child { border-top-color: transparent; }
+  .bouton.tout { margin: 8px 0 0 10px; }
+  .recap { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .recap th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gris); font-weight: 600; padding: 6px 8px; border-bottom: 2px solid var(--gris-clair); }
+  .recap td { padding: 8px; border-bottom: 1px solid var(--gris-clair); }
+  .recap .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .recap tr.pale td { color: #aab; }
+  .att-h { color: #8a4b00; border: 1px dashed #e8a33d; border-radius: 4px; padding: 0 4px; }
   .dir-liste { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
   .compte { display: inline-block; min-width: 1.6em; text-align: center; border-radius: 99px; background: var(--gris-clair); color: var(--gris-fonce); padding: 1px 6px; margin-left: 4px; }
   .compte.rouge { background: var(--rouge); color: #fff; }
@@ -92,6 +111,7 @@
   @media (max-width: 1100px) {
     .dir { grid-template-columns: minmax(0, 1fr); }
     .dir-planning { order: -1; }
+    .dir-hs .dir-planning { order: 0; }
     .dir-liste { position: static; max-height: none; }
   }
   .form-rh input, .form-rh select { min-width: 0; width: 100%; box-sizing: border-box; }
@@ -160,8 +180,8 @@
   <p class="petit centre"><button class="lien" id="reinit">Remettre les données de démo à zéro</button></p>
 </main>
 
-<script src="js/config.js?v=23"></script>
-<script src="js/data.js?v=23"></script>
+<script src="js/config.js?v=24"></script>
+<script src="js/data.js?v=24"></script>
 <script>
 (function () {
   'use strict';
@@ -453,35 +473,86 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  /* ---------- vue direction : valider ou refuser ---------- */
   function nomDe(rh) { var p = {}; rh.salaries.forEach(function (s) { p[s.id] = s.nom; }); return function (id) { return esc(p[id] || '?'); }; }
+
+  /* ---------- vue direction : deux onglets, Absences et Heures sup ---------- */
+  var CLE_ONGLET = 'pmx-rh-onglet', salOuvert = null;
+  function ligneDem(rh, x, nom, sel) {
+    var quand = x.type === 'HS' ? dateCourte(x.date) + ' · ' + nb(x.heures) + ' h'
+      : (x.du === x.au ? dateCourte(x.du) : dateCourte(x.du) + ' → ' + dateCourte(x.au)) + ' · ' + nb(x.jours) + ' j';
+    return '<div class="ligne-dem' + (sel && sel.id === x.id ? ' sel' : '') + '"' + (x.type === 'HS' ? '' : ' data-sel="' + esc(x.id) + '" title="Cliquer pour la voir au planning"') + '>' +
+      '<div class="l1">' + (x.type === 'HS' ? '<b class="hs">h</b>' : '<i class="abs t-' + esc(x.type) + ' att"></i>') +
+      '<span class="type">' + esc(TYPES[x.type]) + '</span><span class="quand">' + quand + '</span></div>' +
+      (x.motif ? '<div class="meta">' + esc(x.motif) + '</div>' : '') + alertes(rh, x, nom, true) +
+      '<div class="actions"><button class="bouton petit" data-decider="validee" data-id="' + esc(x.id) + '">✓ Valider</button>' +
+      '<button class="bouton petit refus" data-decider="refusee" data-id="' + esc(x.id) + '">✕ Refuser</button>' +
+      '<button class="lien" data-com="' + esc(x.id) + '">💬 commentaire</button></div>' +
+      '<input class="com cache" id="com-' + esc(x.id) + '" placeholder="Commentaire pour le salarié (facultatif)" autocomplete="off"></div>';
+  }
+  // Salariés ayant des demandes en attente (d'après un filtre), triés par nombre décroissant
+  function parSalarie(rh, liste) {
+    return rh.salaries.map(function (s) {
+      return { s: s, dem: liste.filter(function (x) { return x.salarie === s.id; }) };
+    }).filter(function (g) { return g.dem.length; }).sort(function (a, b) { return b.dem.length - a.dem.length; });
+  }
+  function totalH(l) { return l.reduce(function (t, x) { return t + x.heures; }, 0); }
 
   function vueDirection(rh) {
     var nom = nomDe(rh);
     var attente = rh.demandes.filter(function (x) { return x.statut === 'attente'; });
-
-    var sel = attente.filter(function (x) { return x.id === selDem; })[0] || null;
+    var attAbs = attente.filter(function (x) { return x.type !== 'HS'; });
+    var attHS = attente.filter(function (x) { return x.type === 'HS'; });
+    var onglet = sessionStorage.getItem(CLE_ONGLET) || 'abs';
     var chezCompta = rh.demandes.filter(function (x) { return x.statut === 'validee'; }).length;
 
-    var html = '<div class="dir"><section class="bloc dir-liste"><div class="planning-tete"><h2>À valider <span class="compte' + (attente.length ? ' rouge' : '') + '">' + attente.length + '</span></h2>' +
-      '<span class="petit">' + chezCompta + ' chez la compta</span></div>' + (attente.length ? attente.map(function (x) {
-      var quand = x.type === 'HS' ? dateCourte(x.date) + ' · ' + nb(x.heures) + ' h'
-        : (x.du === x.au ? dateCourte(x.du) : dateCourte(x.du) + ' → ' + dateCourte(x.au)) + ' · ' + nb(x.jours) + ' j';
-      return '<div class="ligne-dem' + (sel && sel.id === x.id ? ' sel' : '') + '" data-sel="' + esc(x.id) + '" title="Cliquer pour la voir au planning">' +
-        '<div class="l1">' + (x.type === 'HS' ? '<b class="hs">h</b>' : '<i class="abs t-' + esc(x.type) + ' att"></i>') +
-        '<strong>' + nom(x.salarie) + '</strong><span class="type">' + esc(TYPES[x.type]) + '</span><span class="quand">' + quand + '</span></div>' +
-        (x.motif ? '<div class="meta">' + esc(x.motif) + '</div>' : '') + alertes(rh, x, nom, true) +
-        '<div class="actions"><button class="bouton petit" data-decider="validee" data-id="' + esc(x.id) + '">✓ Valider</button>' +
-        '<button class="bouton petit refus" data-decider="refusee" data-id="' + esc(x.id) + '">✕ Refuser</button>' +
-        '<button class="lien" data-com="' + esc(x.id) + '">💬 commentaire</button></div>' +
-        '<input class="com cache" id="com-' + esc(x.id) + '" placeholder="Commentaire pour le salarié (facultatif)" autocomplete="off"></div>';
-    }).join('') : '<p class="vide-petit">Rien à valider.</p>') + '</section>';
+    var html = '<div class="onglets-rh"><button class="' + (onglet === 'abs' ? 'on' : '') + '" data-onglet="abs">📅 Absences' +
+      (attAbs.length ? ' <span class="compte rouge">' + attAbs.length + '</span>' : '') + '</button>' +
+      '<button class="' + (onglet === 'hs' ? 'on' : '') + '" data-onglet="hs">⏱ Heures sup' +
+      (attHS.length ? ' <span class="compte rouge">' + attHS.length + '</span>' : '') + '</button>' +
+      '<span class="petit">' + chezCompta + ' demande(s) validée(s) chez la compta</span></div>';
 
-    html += '<div class="dir-planning">' + planning(rh, sel) + blocFermetures(rh) + '</div></div>';
+    if (onglet === 'abs') {
+      var groupes = parSalarie(rh, attAbs);
+      var sel = attAbs.filter(function (x) { return x.id === selDem; })[0] || null;
+      if (!sel && salOuvert) sel = { salarie: salOuvert, id: null };
+      html += '<div class="dir"><section class="bloc dir-liste"><h2>Absences à valider</h2>' + (groupes.length ? groupes.map(function (g) {
+        var ouvert = salOuvert === g.s.id;
+        return '<div class="sal' + (ouvert ? ' ouvert' : '') + '"><button class="sal-tete" data-sal="' + esc(g.s.id) + '">' +
+          '<span class="chev">' + (ouvert ? '▾' : '▸') + '</span><strong>' + esc(g.s.nom) + '</strong><span class="petit">' + esc(g.s.poste) + '</span>' +
+          '<span class="compte rouge">' + g.dem.length + '</span></button>' +
+          (ouvert ? '<div class="sal-corps">' + g.dem.map(function (x) { return ligneDem(rh, x, nom, sel); }).join('') + '</div>' : '') + '</div>';
+      }).join('') : '<p class="vide-petit">Aucune absence à valider.</p>') + '</section>';
+      html += '<div class="dir-planning">' + planning(rh, sel) + blocFermetures(rh) + '</div></div>';
+    } else {
+      var gHS = parSalarie(rh, attHS);
+      var ym = moisCourant(), mo = +ym.slice(5, 7) - 1;
+      html += '<div class="dir dir-hs"><section class="bloc dir-liste"><h2>Heures sup à valider</h2>' + (gHS.length ? gHS.map(function (g) {
+        var ouvert = salOuvert === g.s.id;
+        return '<div class="sal' + (ouvert ? ' ouvert' : '') + '"><button class="sal-tete" data-sal="' + esc(g.s.id) + '">' +
+          '<span class="chev">' + (ouvert ? '▾' : '▸') + '</span><strong>' + esc(g.s.nom) + '</strong><span class="petit">' + esc(g.s.poste) + '</span>' +
+          '<span class="compte rouge">' + g.dem.length + ' · ' + nb(totalH(g.dem)) + ' h</span></button>' +
+          (ouvert ? '<div class="sal-corps">' + g.dem.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (x) { return ligneDem(rh, x, nom, null); }).join('') +
+            (g.dem.length > 1 ? '<button class="bouton petit tout" data-tout="' + esc(g.s.id) + '">✓ Tout valider (' + nb(totalH(g.dem)) + ' h)</button>' : '') + '</div>' : '') + '</div>';
+      }).join('') : '<p class="vide-petit">Aucune heure sup à valider.</p>') + '</section>';
+      // Récap du mois, pour info (aucun calcul de paie)
+      var duMois = rh.demandes.filter(function (x) { return x.type === 'HS' && x.date.slice(0, 7) === ym; });
+      html += '<div class="dir-planning"><section class="bloc"><div class="planning-tete"><h2>Heures sup du mois, pour info</h2>' +
+        '<div class="nav-mois"><button class="bouton petit sec" data-mois="-1" aria-label="Mois précédent">‹</button><b>' + MOIS[mo] + ' ' + ym.slice(0, 4) + '</b>' +
+        '<button class="bouton petit sec" data-mois="1" aria-label="Mois suivant">›</button></div></div>' +
+        '<table class="recap"><tr><th>Salarié</th><th class="n">Validées</th><th class="n">En attente</th><th class="n">Refusées</th></tr>' +
+        rh.salaries.map(function (s) {
+          var l = duMois.filter(function (x) { return x.salarie === s.id; });
+          var v = totalH(l.filter(function (x) { return x.statut === 'validee' || x.statut === 'traitee'; }));
+          var a = totalH(l.filter(function (x) { return x.statut === 'attente'; }));
+          var r = totalH(l.filter(function (x) { return x.statut === 'refusee'; }));
+          return '<tr' + (l.length ? '' : ' class="pale"') + '><td>' + esc(s.nom) + '</td><td class="n">' + (v ? '<b>' + nb(v) + ' h</b>' : '—') + '</td>' +
+            '<td class="n">' + (a ? '<span class="att-h">' + nb(a) + ' h</span>' : '—') + '</td><td class="n">' + (r ? nb(r) + ' h' : '—') + '</td></tr>';
+        }).join('') + '</table><p class="info-form">Simple récapitulatif des demandes. Le calcul des heures sup reste à la compta.</p></section></div></div>';
+    }
 
     $('vue').innerHTML = html;
 
-    $('formFerm').addEventListener('submit', function (e) {
+    if ($('formFerm')) $('formFerm').addEventListener('submit', function (e) {
       e.preventDefault();
       var f = e.target, du = f.du.value, au = f.au.value || du, info = $('infoFerm');
       if (au < du) { info.className = 'info-form err'; info.textContent = 'La date de fin est avant la date de début.'; return; }
@@ -538,6 +609,32 @@
     }
     var cm = e.target.closest('[data-com]');
     if (cm) { var inp = document.getElementById('com-' + cm.getAttribute('data-com')); inp.classList.toggle('cache'); if (!inp.classList.contains('cache')) inp.focus(); return; }
+    var og = e.target.closest('[data-onglet]');
+    if (og) { sessionStorage.setItem(CLE_ONGLET, og.getAttribute('data-onglet')); sessionStorage.removeItem(CLE_MOIS); salOuvert = null; selDem = null; rendre(); return; }
+    var sa = e.target.closest('[data-sal]');
+    if (sa) {
+      var sid = sa.getAttribute('data-sal');
+      salOuvert = salOuvert === sid ? null : sid; selDem = null;
+      D.rh().then(function (rh) {
+        var hs = (sessionStorage.getItem(CLE_ONGLET) || 'abs') === 'hs';
+        var p = rh.demandes.filter(function (d) { return d.salarie === sid && d.statut === 'attente' && (d.type === 'HS') === hs; })
+          .map(function (d) { return d.du || d.date; }).sort()[0];
+        if (salOuvert && p) sessionStorage.setItem(CLE_MOIS, p.slice(0, 7));
+        rendre();
+      });
+      return;
+    }
+    var tv = e.target.closest('[data-tout]');
+    if (tv) {
+      D.rh().then(function (rh) {
+        var ids = rh.demandes.filter(function (d) { return d.salarie === tv.getAttribute('data-tout') && d.statut === 'attente' && d.type === 'HS'; }).map(function (d) { return d.id; });
+        return ids.reduce(function (p, id) {
+          var c = document.getElementById('com-' + id);
+          return p.then(function () { return D.rhDecider(id, 'validee', 'Direction', c ? c.value.trim() : ''); });
+        }, Promise.resolve());
+      }).then(rendre, rendre);
+      return;
+    }
     var ld = e.target.closest('[data-sel]');
     if (ld && !e.target.closest('input')) {
       var id = ld.getAttribute('data-sel');
