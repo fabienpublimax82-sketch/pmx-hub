@@ -82,9 +82,17 @@
       url: 'rh-demo.html', roles: [], memeOnglet: true }
   ];
 
+  // Ajoute un paramètre à une adresse (avant un éventuel #)
+  function ajouterParam(url, cle, val) {
+    var i = url.indexOf('#'), base = i < 0 ? url : url.slice(0, i), ancre = i < 0 ? '' : url.slice(i);
+    return base + (base.indexOf('?') === -1 ? '?' : '&') + cle + '=' + encodeURIComponent(val) + ancre;
+  }
+  // Applis externes : ?from=hub → elles affichent la pastille « ← Hub » (voir retour.js)
+  function lienAccueil(appli) {
+    return appli.memeOnglet ? appli.url : ajouterParam(appli.url, 'from', 'hub');
+  }
   function lienAppli(appli, numero) {
-    var sep = appli.url.indexOf('?') === -1 ? '?' : '&';
-    return appli.url + sep + 'dossier=' + encodeURIComponent(numero);
+    return ajouterParam(lienAccueil(appli), 'dossier', numero);
   }
 
   window.PMX_CONFIG = {
@@ -92,6 +100,7 @@
     ETAPES: ETAPES,
     VUE_PAR_PROFIL: VUE_PAR_PROFIL,
     APPLIS: APPLIS,
-    lienAppli: lienAppli
+    lienAppli: lienAppli,
+    lienAccueil: lienAccueil
   };
 })();

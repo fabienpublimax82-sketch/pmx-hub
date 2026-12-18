@@ -1,8 +1,9 @@
 /* pmx-hub · version.js — LE SEUL endroit où changer la version.
    Lu par la page (affichage, journal) ET par le service worker (sw.js),
    donc changer ce numéro déclenche la mise à jour de l'appli installée. */
-var PMX_VERSION = 'h28';
+var PMX_VERSION = 'h29';
 var PMX_JOURNAL = [
+  { v: 'h29', date: '18/12/2026', texte: 'Pastille « ← Hub » dans les applis ouvertes depuis le hub (retour.js, liens ?from=hub).' },
   { v: 'h28', date: '18/12/2026', texte: 'Palette méca renommée Méca numérique.' },
   { v: 'h27', date: '18/12/2026', texte: 'Bouton Planning pose (à l\'étude) : le planning des poses lu dans le tableur, en lecture seule.' },
   { v: 'h26', date: '18/12/2026', texte: 'Stock acier alu passé dans les applis en service.' },

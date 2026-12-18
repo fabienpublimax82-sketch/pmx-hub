@@ -98,7 +98,7 @@
   // Appli « à l'étude » (pas encore en service) : démo interne ou enCours dans config.js
   function aLEtude(x) { return !!(x.memeOnglet || x.enCours); }
   function boutonAccueil(x) {
-    return '<a class="appli' + (aLEtude(x) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(x.url) + '">' +
+    return '<a class="appli' + (aLEtude(x) ? ' demo-appli' : '') + '"' + cible(x) + ' href="' + esc(C.lienAccueil(x)) + '">' +
       '<strong>' + esc(x.nom) + '</strong><span>' + esc(x.desc) + '</span></a>';
   }
 
