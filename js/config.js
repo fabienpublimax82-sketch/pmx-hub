@@ -48,7 +48,7 @@
       url: BASE + 'pmx-stock-26/', roles: ['direction', 'atelier'] },
     // Stock acier et alu (repo pmx-stock-metal) : profilés en barres de 6 m, copie adaptée du stock plaques
     { id: 'metal',     nom: 'Stock acier alu',   desc: 'Profilés, barres de 6 m',
-      url: BASE + 'pmx-stock-metal/', roles: ['direction', 'atelier'], enCours: true },
+      url: BASE + 'pmx-stock-metal/', roles: ['direction', 'atelier'] },
     { id: 'teintes',   nom: 'Teintes',           desc: 'Formules peinture',
       url: BASE + 'pmx-teintes/', roles: ['direction', 'atelier'] },
     { id: 'pilote',    nom: 'Pilote',            desc: 'Pose, réception, suivi',
