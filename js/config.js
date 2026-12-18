@@ -61,6 +61,9 @@
     // Suivi de prod (repo pmx-suivi) : dossiers x postes, retards, opérateurs (?dossier=N lu par l'appli)
     { id: 'suivi', nom: 'Suivi de prod', desc: 'Dossiers, postes, retards',
       url: BASE + 'pmx-suivi/', roles: ['direction', 'commercial'], enCours: true },
+    // Planning de pose (repo pmx-planning) : lit le Google Sheet du planning, lecture seule, démo
+    { id: 'planning', nom: 'Planning pose', desc: 'Équipes, chantiers, nacelles',
+      url: BASE + 'pmx-planning/', roles: ['direction', 'commercial', 'atelier', 'poseur'], etape: 'pose', enCours: true },
     // enCours: true = appli pas encore aboutie → contour en pointillés sur le bouton
     // Démo de la barre de scripts CorelDRAW (repo pmx-corel-demo), accueil seulement
     { id: 'corel', nom: 'Scripts Corel', desc: 'Barre Publimax (démo)',

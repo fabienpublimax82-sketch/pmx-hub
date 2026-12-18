@@ -1,8 +1,9 @@
 /* pmx-hub · version.js — LE SEUL endroit où changer la version.
    Lu par la page (affichage, journal) ET par le service worker (sw.js),
    donc changer ce numéro déclenche la mise à jour de l'appli installée. */
-var PMX_VERSION = 'h26';
+var PMX_VERSION = 'h27';
 var PMX_JOURNAL = [
+  { v: 'h27', date: '18/12/2026', texte: 'Bouton Planning pose (à l\'étude) : le planning des poses lu dans le tableur, en lecture seule.' },
   { v: 'h26', date: '18/12/2026', texte: 'Stock acier alu passé dans les applis en service.' },
   { v: 'h25', date: '18/12/2026', texte: 'Bouton Stock acier alu (à l\'étude) : profilés acier et alu en barres de 6 m.' },
   { v: 'h24', date: '17/12/2026', texte: 'RH direction : onglets Absences et Heures sup, liste des salariés avec pastilles, Tout valider, récap du mois.' },
