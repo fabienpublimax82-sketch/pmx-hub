@@ -74,6 +74,9 @@
     // Méca numérique (repo pmx-palette-meca) : couleurs d'usinage TypeEdit, accueil seulement
     { id: 'palette', nom: 'Méca numérique', desc: 'Couleurs d\'usinage TypeEdit',
       url: BASE + 'pmx-palette-meca/', roles: [] },
+    // Laser LS1309 (repo pmx-laser) : journal, maintenance, matières, pièces, temps · accueil seulement
+    { id: 'laser', nom: 'Laser LS1309', desc: 'Journal, maintenance, matières',
+      url: BASE + 'pmx-laser/', roles: [] },
     // Démo interne au hub : parcours de signature simulé (aucun appel au vrai service).
     { id: 'signature', nom: 'Signature (démo)',  desc: 'Parcours client simulé',
       url: 'signature-demo.html', roles: ['direction', 'commercial'], etape: 'devis', memeOnglet: true },
