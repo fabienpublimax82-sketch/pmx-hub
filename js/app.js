@@ -348,6 +348,25 @@
     ecranListe(profil);
   }
 
+  /* ---------- accès discret : coffre des scripts Corel ----------
+     Appui long (1 s) sur le logo = ouvre le coffre GitHub PRIVÉ.
+     Ce n'est PAS une protection (le hub est public) : la vraie serrure
+     est la connexion GitHub, le dépôt est invisible sans le compte de Fabien. */
+  var COFFRE = 'https://github.com/fabienpublimax82-sketch/pmx-corel-coffre/blob/main/CATALOGUE.md';
+  var minuteurLogo = null;
+  function finAppui() { clearTimeout(minuteurLogo); minuteurLogo = null; }
+  app.addEventListener('pointerdown', function (ev) {
+    if (!ev.target.closest('.logo, .logo-grand')) return;
+    finAppui();
+    minuteurLogo = setTimeout(function () {
+      minuteurLogo = null;
+      if (navigator.vibrate) navigator.vibrate(30);
+      window.open(COFFRE, '_blank', 'noopener');
+    }, 1000);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { app.addEventListener(t, finAppui, true); });
+  app.addEventListener('contextmenu', function (ev) { if (ev.target.closest('.logo, .logo-grand')) ev.preventDefault(); });
+
   window.addEventListener('hashchange', route);
   route();
 })();
